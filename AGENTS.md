@@ -15,18 +15,21 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   `SPEC.md`, D1 schema (`migrations/0001_initial.sql`), official 2001 Cavalier 2.2L OHV interval
   engine, Cloudflare Access JWT middleware, `/api/health`, `Build <7-char sha>` footer, and
   git-ignored `data/cavalier-import.json`.
-- **Phase 1 (built, awaiting owner sign-off):** Full D1 CRUD API (`functions/api/` +
-  `server/db.ts`), JSON import/export endpoints, interactive Maintenance Dashboard with inline
-  odometer editor, City/Highway schedule toggle, overdue/due-soon highlighting, active watch items
-  preview, and one-tap "Log Service" / "+ Log Repair" modal (`ServiceEntryModal.tsx`).
-- Tests: `npm test` 18/18 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
-  `db.test.ts`).
+- **Phase 1 (closed, `ed48d41`):** Full D1 CRUD API (`functions/api/` + `server/db.ts`), JSON
+  import/export, interactive Maintenance Dashboard with inline odometer editor, City/Highway toggle,
+  overdue/due-soon highlighting, and one-tap "Log Service" / "+ Log Repair" modal.
+- **Phase 2 (built, awaiting owner sign-off):** 4-tab navigation (`Dashboard`, `Service History`,
+  `Watch Items`, `Fuel / MPG`), searchable/filterable Service History with cost totals, full Watch
+  Items manager (add/edit/resolve/delete), and Fuel / MPG tab with quick-add, EPA comparison, and
+  SVG trend chart (`src/model/fuel.ts`).
+- Tests: `npm test` 20/20 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
+  `db.test.ts`, `fuel.test.ts`).
 
 ## Where work picks up next
 
-Await owner sign-off on Phase 1, then begin **Phase 2**: dedicated **Service History** tab
-(search/filter/cost totals), **Watch Items** management tab (add/edit/resolve), and **Fuel / MPG**
-tab (fill-up log, quick-add, EPA comparison, and MPG chart).
+Await owner sign-off on Phase 2, then begin **Phase 3**: Cloudflare D1 provisioning, remote
+migrations, Cloudflare Pages deployment, custom domain + Cloudflare Access (One-Time PIN) setup,
+and production import of `data/cavalier-import.json`.
 
 ## Layout
 

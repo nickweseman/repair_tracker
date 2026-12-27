@@ -1,25 +1,45 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import type { DrivingSchedule, MaintenanceRule, ServiceEntry } from './model/index.ts';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
+  evaluateAllRules,
+  type DrivingSchedule,
+  type MaintenanceRule,
+  type ServiceEntry,
+} from './model/index.ts';
+import {
+  createFuelEntry,
   createServiceEntry,
+  createWatchItem,
+  deleteFuelEntry,
   deleteServiceEntry,
+  deleteWatchItem,
   exportJsonBundle,
   fetchState,
   importJsonBundle,
   initializeVehicle,
   updateServiceEntry,
   updateVehicle,
+  updateWatchItem,
   type AppState,
+  type CreateFuelInput,
   type CreateServiceInput,
+  type CreateWatchInput,
+  type PatchWatchInput,
 } from './lib/api.ts';
+import { todayIsoLocal } from './lib/format.ts';
 import { MaintenanceDashboard } from './components/MaintenanceDashboard.tsx';
+import { ServiceHistoryTab } from './components/ServiceHistoryTab.tsx';
+import { WatchItemsTab } from './components/WatchItemsTab.tsx';
+import { FuelMpgTab } from './components/FuelMpgTab.tsx';
 import { ServiceEntryModal } from './components/ServiceEntryModal.tsx';
+
+type TabKey = 'dashboard' | 'history' | 'watch' | 'fuel';
 
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalCategoryKey, setModalCategoryKey] = useState<string | null>(null);
@@ -44,6 +64,22 @@ export function App() {
   useEffect(() => {
     void loadState();
   }, [loadState]);
+
+  const overdueCount = useMemo(() => {
+    if (!state?.vehicle) return 0;
+    return evaluateAllRules(
+      state.rules,
+      state.serviceEntries,
+      state.vehicle.currentOdometer,
+      todayIsoLocal(),
+      state.vehicle.drivingSchedule,
+    ).filter((e) => e.status === 'overdue').length;
+  }, [state]);
+
+  const activeWatchCount = useMemo(
+    () => (state?.watchItems ?? []).filter((w) => w.status !== 'resolved').length,
+    [state],
+  );
 
   function openNewEntry(rule?: MaintenanceRule) {
     setEditingEntry(null);
@@ -104,7 +140,62 @@ export function App() {
     setState((prev) =>
       prev ? { ...prev, serviceEntries: prev.serviceEntries.filter((e) => e.id !== id) } : prev,
     );
-    setNotice('Entry deleted.');
+    setNotice('Service entry deleted.');
+  }
+
+  async function handleCreateWatch(input: CreateWatchInput) {
+    const { item } = await createWatchItem(input);
+    setState((prev) => (prev ? { ...prev, watchItems: [item, ...prev.watchItems] } : prev));
+    setNotice(`Added watch item "${item.title}".`);
+  }
+
+  async function handleUpdateWatch(id: string, input: PatchWatchInput) {
+    const { item } = await updateWatchItem(id, input);
+    setState((prev) =>
+      prev
+        ? { ...prev, watchItems: prev.watchItems.map((w) => (w.id === item.id ? item : w)) }
+        : prev,
+    );
+    setNotice(`Updated "${item.title}".`);
+  }
+
+  async function handleDeleteWatch(id: string) {
+    await deleteWatchItem(id);
+    setState((prev) =>
+      prev ? { ...prev, watchItems: prev.watchItems.filter((w) => w.id !== id) } : prev,
+    );
+    setNotice('Watch item deleted.');
+  }
+
+  async function handleAddFuel(input: CreateFuelInput) {
+    const { entry, currentOdometer } = await createFuelEntry(input);
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            vehicle: prev.vehicle
+              ? {
+                  ...prev.vehicle,
+                  currentOdometer,
+                  odometerUpdatedAt:
+                    currentOdometer > prev.vehicle.currentOdometer
+                      ? entry.fillDate
+                      : prev.vehicle.odometerUpdatedAt,
+                }
+              : null,
+            fuelEntries: [entry, ...prev.fuelEntries],
+          }
+        : prev,
+    );
+    setNotice(`Logged fill-up on ${entry.fillDate}.`);
+  }
+
+  async function handleDeleteFuel(id: string) {
+    await deleteFuelEntry(id);
+    setState((prev) =>
+      prev ? { ...prev, fuelEntries: prev.fuelEntries.filter((f) => f.id !== id) } : prev,
+    );
+    setNotice('Fill-up deleted.');
   }
 
   async function handleUpdateOdometer(miles: number) {
@@ -215,6 +306,56 @@ export function App() {
             )}
           </div>
         </div>
+
+        {state?.vehicle && (
+          <nav
+            aria-label="Primary sections"
+            className="mx-auto flex max-w-5xl gap-1 overflow-x-auto border-t border-slate-100 px-4 sm:px-6"
+          >
+            {(
+              [
+                ['dashboard', 'Dashboard', overdueCount > 0 ? `${overdueCount} due` : null, true],
+                ['history', 'Service History', String(state.serviceEntries.length), false],
+                [
+                  'watch',
+                  'Watch Items',
+                  activeWatchCount > 0 ? String(activeWatchCount) : null,
+                  false,
+                ],
+                ['fuel', 'Fuel / MPG', String(state.fuelEntries.length), false],
+              ] as const
+            ).map(([key, label, badge, isAlert]) => {
+              const active = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
+                    active
+                      ? 'border-blue-600 text-blue-700'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{label}</span>
+                  {badge && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        isAlert
+                          ? 'bg-red-100 text-red-700'
+                          : active
+                            ? 'bg-blue-100 text-blue-700'
+                            : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
@@ -275,7 +416,7 @@ export function App() {
               </button>
             </div>
           </section>
-        ) : (
+        ) : activeTab === 'dashboard' ? (
           <MaintenanceDashboard
             vehicle={state.vehicle}
             rules={state.rules}
@@ -285,6 +426,27 @@ export function App() {
             onChangeSchedule={handleChangeSchedule}
             onLogForRule={(rule) => openNewEntry(rule)}
             onEditEntry={(entry) => openEditEntry(entry)}
+          />
+        ) : activeTab === 'history' ? (
+          <ServiceHistoryTab
+            rules={state.rules}
+            serviceEntries={state.serviceEntries}
+            onAddEntry={() => openNewEntry()}
+            onEditEntry={(entry) => openEditEntry(entry)}
+          />
+        ) : activeTab === 'watch' ? (
+          <WatchItemsTab
+            watchItems={state.watchItems}
+            onCreate={handleCreateWatch}
+            onUpdate={handleUpdateWatch}
+            onDelete={handleDeleteWatch}
+          />
+        ) : (
+          <FuelMpgTab
+            vehicle={state.vehicle}
+            fuelEntries={state.fuelEntries}
+            onAddFuel={handleAddFuel}
+            onDeleteFuel={handleDeleteFuel}
           />
         )}
       </main>

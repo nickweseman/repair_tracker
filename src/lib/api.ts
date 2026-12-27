@@ -111,6 +111,66 @@ export function deleteServiceEntry(id: string): Promise<{ deleted: boolean; id: 
   });
 }
 
+export interface CreateWatchInput {
+  title: string;
+  severity: WatchItem['severity'];
+  status: WatchItem['status'];
+  notes: string;
+  firstNotedDate: string;
+}
+
+export interface PatchWatchInput {
+  title?: string;
+  severity?: WatchItem['severity'];
+  status?: WatchItem['status'];
+  notes?: string;
+  resolvedDate?: string | null;
+}
+
+export interface CreateFuelInput {
+  fillDate: string;
+  gallons: number;
+  prevOdometer: number | null;
+  odometer: number;
+  partialFill: boolean;
+  notes: string;
+}
+
+export function createWatchItem(input: CreateWatchInput): Promise<{ item: WatchItem }> {
+  return apiRequest<{ item: WatchItem }>('/api/watch', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateWatchItem(id: string, input: PatchWatchInput): Promise<{ item: WatchItem }> {
+  return apiRequest<{ item: WatchItem }>(`/api/watch/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteWatchItem(id: string): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(`/api/watch/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function createFuelEntry(
+  input: CreateFuelInput,
+): Promise<{ entry: FuelEntry; currentOdometer: number }> {
+  return apiRequest<{ entry: FuelEntry; currentOdometer: number }>('/api/fuel', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteFuelEntry(id: string): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(`/api/fuel/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
 export function importJsonBundle(
   bundle: unknown,
 ): Promise<{ imported: boolean; counts: Record<string, number>; state: AppState }> {

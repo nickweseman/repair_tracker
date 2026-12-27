@@ -1,0 +1,14 @@
+{
+  // Used by D1 commands and local development only. Production bindings live in the Pages
+  // dashboard: leaving out "pages_build_output_dir" keeps this file from overriding them.
+  "name": "repair-tracker",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "repair-tracker",
+      "database_id": "local-dev-db",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

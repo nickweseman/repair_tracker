@@ -18,18 +18,36 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
 - **Phase 1 (closed, `ed48d41`):** Full D1 CRUD API (`functions/api/` + `server/db.ts`), JSON
   import/export, interactive Maintenance Dashboard with inline odometer editor, City/Highway toggle,
   overdue/due-soon highlighting, and one-tap "Log Service" / "+ Log Repair" modal.
-- **Phase 2 (built, awaiting owner sign-off):** 4-tab navigation (`Dashboard`, `Service History`,
+- **Phase 2 (closed, `6a9c8e6`):** 4-tab navigation (`Dashboard`, `Service History`,
   `Watch Items`, `Fuel / MPG`), searchable/filterable Service History with cost totals, full Watch
   Items manager (add/edit/resolve/delete), and Fuel / MPG tab with quick-add, EPA comparison, and
   SVG trend chart (`src/model/fuel.ts`).
+- **Phase 3 (deployed, awaiting owner real-device verification):** Cloudflare D1 (`repair-tracker`),
+  remote migration `0001_initial.sql`, Cloudflare Pages project (`repair-tracker`) auto-deploying
+  from `master`, custom domain + DNS CNAME, and Cloudflare Access (One-Time PIN, owner-only policy,
+  1-month session) verified returning `302` on unauthenticated `/` and `/api/health`.
 - Tests: `npm test` 20/20 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
   `db.test.ts`, `fuel.test.ts`).
 
 ## Where work picks up next
 
-Await owner sign-off on Phase 2, then begin **Phase 3**: Cloudflare D1 provisioning, remote
-migrations, Cloudflare Pages deployment, custom domain + Cloudflare Access (One-Time PIN) setup,
-and production import of `data/cavalier-import.json`.
+Owner verifies the live site on desktop Edge and iPad Safari behind Cloudflare Access, clicks
+**Import JSON** to load git-ignored `data/cavalier-import.json` into production D1, and confirms the
+`Build <7-char sha>` footer.
+
+## Cloudflare setup
+
+Created 2026-12-27 via Cloudflare MCP (free plan):
+
+- D1 database `repair-tracker`; its UUID is in `wrangler.jsonc`. `0001_initial.sql` is applied
+  remotely and recorded in `d1_migrations`, so `npm run db:remote` continues cleanly from there.
+- Pages project `repair-tracker`, Git integration: production branch `master`, build command
+  `npm run build`, output `dist`, preview deployments off, fail closed (`fail_open: false`).
+  Production binding: `DB`. Production variables: `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Preview
+  has no bindings or variables.
+- Access app `"Repair Tracker"`: self-hosted, path blank, owner-only policy, One-Time PIN only,
+  1-month session (`730h`), no bypasses, covering the custom domain, `pages.dev` address, and
+  `*.` that address.
 
 ## Layout
 

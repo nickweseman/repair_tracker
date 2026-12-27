@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "repair-tracker",
-      "database_id": "local-dev-db",
+      "database_id": "ae0cb01c-59c7-4cf2-9c63-38dde7dfa970",
       "migrations_dir": "migrations",
     },
   ],

@@ -11,16 +11,22 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
 
 ## Status (as of 2026-12-27)
 
-- **Phase 0 (built, awaiting owner sign-off):** Project scaffold on `master`, `SPEC.md`, D1 schema
-  (`migrations/0001_initial.sql`), official 2001 Cavalier 2.2L OHV maintenance interval engine,
-  Cloudflare Access JWT middleware, `/api/health`, non-printing `Build <7-char sha>` footer, and
-  git-ignored import bundle (`data/cavalier-import.json`, validated against `importBundleSchema`).
-- Tests: `npm test` 13/13 passing (`tests/schedule.test.ts`, `tests/access.test.ts`).
+- **Phase 0 (closed, `a5d00e6`):** Project scaffold on `master` (public repo `repair_tracker`),
+  `SPEC.md`, D1 schema (`migrations/0001_initial.sql`), official 2001 Cavalier 2.2L OHV interval
+  engine, Cloudflare Access JWT middleware, `/api/health`, `Build <7-char sha>` footer, and
+  git-ignored `data/cavalier-import.json`.
+- **Phase 1 (built, awaiting owner sign-off):** Full D1 CRUD API (`functions/api/` +
+  `server/db.ts`), JSON import/export endpoints, interactive Maintenance Dashboard with inline
+  odometer editor, City/Highway schedule toggle, overdue/due-soon highlighting, active watch items
+  preview, and one-tap "Log Service" / "+ Log Repair" modal (`ServiceEntryModal.tsx`).
+- Tests: `npm test` 18/18 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
+  `db.test.ts`).
 
 ## Where work picks up next
 
-Await owner sign-off on Phase 0, then begin **Phase 1**: full CRUD API routes in `functions/api/`
-and the interactive Maintenance Dashboard with quick-entry forms and one-tap "Log Service".
+Await owner sign-off on Phase 1, then begin **Phase 2**: dedicated **Service History** tab
+(search/filter/cost totals), **Watch Items** management tab (add/edit/resolve), and **Fuel / MPG**
+tab (fill-up log, quick-add, EPA comparison, and MPG chart).
 
 ## Layout
 
@@ -64,7 +70,7 @@ and the interactive Maintenance Dashboard with quick-entry forms and one-tap "Lo
 ## Environment
 
 - Windows 11, PowerShell 5.1 (no `&&`; use `;` or check `$LASTEXITCODE`).
-- Node.js v26 at `C:\Program Files\nodejs`. No `gh` CLI installed on this machine.
+- Node.js v26 at `C:\Program Files\nodejs`. GitHub CLI via GitHub plugin launcher (`gh.cmd`).
 - Local D1 migrations: `npm run db:local` (writes to git-ignored `.wrangler/state`).
 - Local Cloudflare Pages preview: `npm run build` then `npm run dev:cf` (`http://localhost:8788`).
 - Vite dev server for UI work: `npm run dev` (`http://localhost:5173`).

@@ -23,35 +23,53 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   `Watch Items`, `Fuel / MPG`), searchable/filterable Service History with cost totals, full Watch
   Items manager (add/edit/resolve/delete), and Fuel / MPG tab with quick-add, EPA comparison, and
   SVG trend chart (`src/model/fuel.ts`).
-- **Phase 3 + Multi-Vehicle Update (deployed, awaiting owner real-device verification):**
-  Cloudflare D1 (`repair-tracker`), remote migration `0001_initial.sql`, Cloudflare Pages project
-  (`repair-tracker`) auto-deploying from `master`, custom domain + DNS CNAME, Cloudflare Access
-  (One-Time PIN, owner-only policy, 1-month session), multi-vehicle header dropdown switcher,
-  2016 Chevrolet Equinox 2.4L official maintenance presets, v2 multi-vehicle JSON import/export,
-  and git-ignored `data/cars-import.json` (both vehicles) + `data/equinox-import.json`.
-- Tests: `npm test` 21/21 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
-  `db.test.ts`, `fuel.test.ts`).
+- **Phase 3 + Multi-Vehicle Update (closed, `b02812c`):** Cloudflare D1 (`repair-tracker`),
+  Cloudflare Pages (`repair-tracker`), custom domain + DNS CNAME, Cloudflare Access (One-Time PIN,
+  owner-only policy, 1-month session), multi-vehicle header dropdown switcher, 2016 Chevrolet
+  Equinox 2.4L official maintenance presets, v2 multi-vehicle JSON import/export, and both vehicles
+  imported into production D1. Approved by owner 2026-12-27.
+- **Phase 4 — Dual-Auth MCP Endpoint (deployed, awaiting owner client verification):** Streamable
+  HTTP MCP server at `/mcp` (`POST` JSON-RPC 2.0, `GET` → 405 `Allow: POST`, `DELETE` → 204) with
+  dual authentication: static bearer token (`MCP_TOKEN_HASH`, minted to clipboard via
+  `npm run mint-token`) and OAuth 2.1 (RFC 9728/8414 metadata, rate-limited/capped RFC 7591 DCR,
+  PKCE S256 required, CSRF-protected `/oauth/authorize` consent screen behind Cloudflare Access PIN,
+  rotating SHA-256-hashed refresh tokens with family-wide reuse revocation in D1 `mcp_oauth_kv`).
+  10 tools: 6 `cars:read` (`list_vehicles`, `get_maintenance_summary`, `list_service_history`,
+  `list_watch_items`, `get_fuel_summary`, `list_maintenance_rules`) + 4 `cars:write`
+  (`update_odometer`, `log_service_entry`, `upsert_watch_item`, `log_fuel_entry`).
+- Tests: `npm test` 25/25 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
+  `db.test.ts`, `fuel.test.ts`, `mcp.test.ts`).
 
 ## Where work picks up next
 
-Owner verifies the live site on desktop Edge and iPad Safari behind Cloudflare Access, clicks
-**Import JSON** to load git-ignored `data/cars-import.json` (both vehicles at once) into production
-D1, tests switching between the two cars in the header dropdown, and confirms the
-`Build <7-char sha>` footer.
+Owner saves the newly minted static bearer token from clipboard into their password manager, tests
+connecting an MCP client via static bearer token and/or OAuth 2.1 (e.g. Gemini custom MCP —
+untested in Gemini until owner connects and confirms), and signs off on Phase 4.
 
 ## Cloudflare setup
 
 Created 2026-12-27 via Cloudflare MCP (free plan):
 
-- D1 database `repair-tracker`; its UUID is in `wrangler.jsonc`. `0001_initial.sql` is applied
-  remotely and recorded in `d1_migrations`, so `npm run db:remote` continues cleanly from there.
+- D1 database `repair-tracker`; its UUID is in `wrangler.jsonc`. `0001_initial.sql` and
+  `0002_mcp_oauth.sql` are applied remotely and recorded in `d1_migrations`, so `npm run db:remote`
+  continues cleanly from there.
 - Pages project `repair-tracker`, Git integration: production branch `master`, build command
   `npm run build`, output `dist`, preview deployments off, fail closed (`fail_open: false`).
-  Production binding: `DB`. Production variables: `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Preview
-  has no bindings or variables.
-- Access app `"Repair Tracker"`: self-hosted, path blank, owner-only policy, One-Time PIN only,
-  1-month session (`730h`), no bypasses, covering the custom domain, `pages.dev` address, and
-  `*.` that address.
+  Production binding: `DB`. Production variables/secrets: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`,
+  `PUBLIC_URL`, `MCP_TOKEN_HASH`, and `OAUTH_SIGNING_KEY`. Preview has no bindings or variables.
+- Access apps (3-app dual-auth MCP layout):
+  1. `"Repair Tracker"` (whole host, path blank): owner-only policy, One-Time PIN only, 1-month
+     session (`730h`), covering `/`, `/api/*`, and `/oauth/authorize` (plus `pages.dev` and `*.`
+     `pages.dev`).
+  2. `"Repair Tracker MCP"` (`/mcp`): AI bypass policy; the server's own bearer/OAuth auth is the
+     gate.
+  3. `"Repair Tracker OAuth"` (`/.well-known/oauth-*`, `/oauth/token`, `/oauth/register`): AI
+     bypass policy for OAuth machine discovery, DCR, and token exchange.
+- **Instant OAuth revocation** (without affecting the static bearer token or web app): rotate
+  `OAUTH_SIGNING_KEY` in Cloudflare Pages Production secrets and delete rows from `mcp_oauth_kv` in
+  D1 (`DELETE FROM mcp_oauth_kv;`).
+- **Rotating the static bearer token:** run `npm run mint-token` (copies plaintext to clipboard,
+  prints only the PBKDF2 hash) and update `MCP_TOKEN_HASH` in Cloudflare Pages Production secrets.
 
 ## Layout
 

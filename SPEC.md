@@ -136,3 +136,9 @@ of the interval (or 500 miles / 30 days, whichever is larger).
 - `2026-12-27`: Use Cloudflare D1 database (with Cloudflare Pages + Access) rather than a
   spreadsheet-backed static app, with fast/easy entry for new repairs and a git-ignored JSON import
   for existing history.
+- `2026-12-27`: Expand to multi-vehicle support (2001 Chevrolet Cavalier 2.2L OHV and 2016
+  Chevrolet Equinox 2.4L DOHC) with a header vehicle selector dropdown and v2 multi-vehicle JSON
+  import/export.
+- `2026-12-27`: Add a dual-auth (static bearer token + OAuth 2.1) Streamable HTTP MCP endpoint at
+  `/mcp` following global project conventions (`cars:read` and `cars:write` scopes, D1-backed OAuth
+  state, and 3-app Cloudflare Access layout).

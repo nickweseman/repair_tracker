@@ -5,6 +5,12 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
   ACCESS_DEV_BYPASS?: string;
+  PUBLIC_URL?: string;
+  MCP_TOKEN_HASH?: string;
+  OAUTH_SIGNING_KEY?: string;
+  OAUTH_STATIC_CLIENT_ID?: string;
+  OAUTH_STATIC_CLIENT_SECRET_HASH?: string;
+  OAUTH_STATIC_REDIRECT_URIS?: string;
 }
 
 export function json(data: unknown, init?: ResponseInit): Response {

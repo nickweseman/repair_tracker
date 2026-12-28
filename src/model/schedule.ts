@@ -193,8 +193,151 @@ export const CAVALIER_2001_OHV_RULES: readonly OfficialRulePreset[] = [
   },
 ];
 
-export function buildDefaultRules(vehicleId: string): MaintenanceRule[] {
-  return CAVALIER_2001_OHV_RULES.map((preset) => ({
+/**
+ * Official 2016 Chevrolet Equinox LS FWD 2.4L DOHC I4 maintenance schedule intervals.
+ * Sources: 2016 Chevrolet Equinox Owner's Manual (GM OLM / Normal & Severe Service)
+ * plus standard wear-item inspection ranges.
+ */
+export const EQUINOX_2016_24L_RULES: readonly OfficialRulePreset[] = [
+  {
+    categoryKey: 'oil_change',
+    label: 'Engine Oil & Filter Change',
+    description: 'SAE 5W-30 dexos1 full synthetic (~5.0 qt with filter). Check level every 1k mi.',
+    cityIntervalMiles: 5000,
+    cityIntervalMonths: 12,
+    highwayIntervalMiles: 7500,
+    highwayIntervalMonths: 12,
+    officialSource: "2016 Equinox Owner's Manual (OLM / 7.5k mi max; 5k mi severe)",
+    sortOrder: 10,
+  },
+  {
+    categoryKey: 'tire_rotation',
+    label: 'Tire Rotation & Inspection',
+    description: 'P225/65R17 (35 PSI). Rotate and inspect tread depth & TPMS.',
+    cityIntervalMiles: 7500,
+    cityIntervalMonths: 12,
+    highwayIntervalMiles: 7500,
+    highwayIntervalMonths: 12,
+    officialSource: "2016 Equinox Owner's Manual (every 7,500 miles)",
+    sortOrder: 20,
+  },
+  {
+    categoryKey: 'wiper_blades',
+    label: 'Windshield Wiper Blades',
+    description: '17" passenger / 24" driver PTB blades (keep blue adapter insert).',
+    cityIntervalMiles: null,
+    cityIntervalMonths: 12,
+    highwayIntervalMiles: null,
+    highwayIntervalMonths: 12,
+    officialSource: 'Annual wear-item replacement',
+    sortOrder: 30,
+  },
+  {
+    categoryKey: 'cabin_air_filter',
+    label: 'Cabin Air Filter',
+    description: 'Behind glovebox (no tools needed; airflow arrow points down).',
+    cityIntervalMiles: 22500,
+    cityIntervalMonths: 24,
+    highwayIntervalMiles: 22500,
+    highwayIntervalMonths: 24,
+    officialSource: "2016 Equinox Owner's Manual (22,500 mi / 2 years)",
+    sortOrder: 35,
+  },
+  {
+    categoryKey: 'air_filter',
+    label: 'Engine Air Filter',
+    description: '4 Phillips screws on airbox; detach MAF clip.',
+    cityIntervalMiles: 22500,
+    cityIntervalMonths: 36,
+    highwayIntervalMiles: 45000,
+    highwayIntervalMonths: 48,
+    officialSource: "2016 Equinox Owner's Manual (45,000 mi / 4 years; earlier if dusty)",
+    sortOrder: 40,
+  },
+  {
+    categoryKey: 'brake_fluid',
+    label: 'Brake Fluid Exchange & Inspection',
+    description: 'DOT 3 brake fluid flush; inspect pads, rotors, and calipers.',
+    cityIntervalMiles: 45000,
+    cityIntervalMonths: 60,
+    highwayIntervalMiles: 150000,
+    highwayIntervalMonths: 60,
+    officialSource: "2016 Equinox Owner's Manual (5 years / 150,000 miles)",
+    sortOrder: 60,
+  },
+  {
+    categoryKey: 'brake_pads',
+    label: 'Brake Pads & Rotors Inspection',
+    description: 'Front & rear disc pads and rotors (replace at 3-4 mm).',
+    cityIntervalMiles: 30000,
+    cityIntervalMonths: 48,
+    highwayIntervalMiles: 45000,
+    highwayIntervalMonths: 60,
+    officialSource: 'Wear-item inspection & replacement range',
+    sortOrder: 70,
+  },
+  {
+    categoryKey: 'battery',
+    label: '12V Battery Test / Replacement',
+    description: 'Load-test CCA; 10mm fasteners.',
+    cityIntervalMiles: null,
+    cityIntervalMonths: 48,
+    highwayIntervalMiles: null,
+    highwayIntervalMonths: 48,
+    officialSource: 'Standard 4-year battery lifecycle check',
+    sortOrder: 80,
+  },
+  {
+    categoryKey: 'trans_fluid',
+    label: 'Automatic Transmission Fluid',
+    description: 'DEXRON-VI drain & fill (~5.5–7 qt).',
+    cityIntervalMiles: 45000,
+    cityIntervalMonths: 60,
+    highwayIntervalMiles: 60000,
+    highwayIntervalMonths: 72,
+    officialSource: "2016 Equinox Owner's Manual (45,000 mi Severe Service)",
+    sortOrder: 90,
+  },
+  {
+    categoryKey: 'drive_belt',
+    label: 'Serpentine / Accessory Drive Belt',
+    description: 'Inspect belt and tensioner annually; replace if worn.',
+    cityIntervalMiles: 60000,
+    cityIntervalMonths: 72,
+    highwayIntervalMiles: 150000,
+    highwayIntervalMonths: 120,
+    officialSource: "2016 Equinox Owner's Manual (150k mi / 10 yr max)",
+    sortOrder: 110,
+  },
+  {
+    categoryKey: 'coolant',
+    label: 'Cooling System Service (DEX-COOL)',
+    description: 'Drain & fill 50/50 orange DEX-COOL.',
+    cityIntervalMiles: 150000,
+    cityIntervalMonths: 60,
+    highwayIntervalMiles: 150000,
+    highwayIntervalMonths: 60,
+    officialSource: "2016 Equinox Owner's Manual (150,000 mi or 5 years)",
+    sortOrder: 120,
+  },
+  {
+    categoryKey: 'spark_plugs',
+    label: 'Spark Plugs (Iridium)',
+    description: 'Replace iridium spark plugs and inspect boots.',
+    cityIntervalMiles: 97500,
+    cityIntervalMonths: 96,
+    highwayIntervalMiles: 97500,
+    highwayIntervalMonths: 120,
+    officialSource: "2016 Equinox Owner's Manual (97,500 miles)",
+    sortOrder: 130,
+  },
+];
+
+export function buildRulesFromPresets(
+  vehicleId: string,
+  presets: readonly OfficialRulePreset[],
+): MaintenanceRule[] {
+  return presets.map((preset) => ({
     id: `${vehicleId}:${preset.categoryKey}`,
     vehicleId,
     categoryKey: preset.categoryKey,
@@ -208,6 +351,10 @@ export function buildDefaultRules(vehicleId: string): MaintenanceRule[] {
     enabled: true,
     sortOrder: preset.sortOrder,
   }));
+}
+
+export function buildDefaultRules(vehicleId: string): MaintenanceRule[] {
+  return buildRulesFromPresets(vehicleId, CAVALIER_2001_OHV_RULES);
 }
 
 function parseUtcDate(isoDate: string): Date {

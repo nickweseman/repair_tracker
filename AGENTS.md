@@ -1,9 +1,10 @@
 # AGENTS.md
 
-Vehicle Maintenance & Repair Tracker: a private web application for tracking car repairs, official
-manufacturer maintenance intervals, ongoing watch items, and fuel economy for a 2001 Chevrolet
-Cavalier (2.2L OHV). React + Vite + TypeScript frontend on Cloudflare Pages, backed by Pages
-Functions and Cloudflare D1 (SQLite), protected by Cloudflare Access.
+Vehicle Maintenance & Repair Tracker: a private multi-vehicle web application for tracking car
+repairs, official manufacturer maintenance intervals, ongoing watch items, and fuel economy (2001
+Chevrolet Cavalier 2.2L OHV and 2016 Chevrolet Equinox 2.4L DOHC). React + Vite + TypeScript
+frontend on Cloudflare Pages, backed by Pages Functions and Cloudflare D1 (SQLite), protected by
+Cloudflare Access.
 
 Read `SPEC.md` before starting work. Follow `AGENTS-global.md` (located in `dev-backup-scripts`
 outside this repo). One phase at a time; stop at each phase's "Done when" for owner sign-off.
@@ -22,17 +23,20 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   `Watch Items`, `Fuel / MPG`), searchable/filterable Service History with cost totals, full Watch
   Items manager (add/edit/resolve/delete), and Fuel / MPG tab with quick-add, EPA comparison, and
   SVG trend chart (`src/model/fuel.ts`).
-- **Phase 3 (deployed, awaiting owner real-device verification):** Cloudflare D1 (`repair-tracker`),
-  remote migration `0001_initial.sql`, Cloudflare Pages project (`repair-tracker`) auto-deploying
-  from `master`, custom domain + DNS CNAME, and Cloudflare Access (One-Time PIN, owner-only policy,
-  1-month session) verified returning `302` on unauthenticated `/` and `/api/health`.
-- Tests: `npm test` 20/20 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
+- **Phase 3 + Multi-Vehicle Update (deployed, awaiting owner real-device verification):**
+  Cloudflare D1 (`repair-tracker`), remote migration `0001_initial.sql`, Cloudflare Pages project
+  (`repair-tracker`) auto-deploying from `master`, custom domain + DNS CNAME, Cloudflare Access
+  (One-Time PIN, owner-only policy, 1-month session), multi-vehicle header dropdown switcher,
+  2016 Chevrolet Equinox 2.4L official maintenance presets, v2 multi-vehicle JSON import/export,
+  and git-ignored `data/cars-import.json` (both vehicles) + `data/equinox-import.json`.
+- Tests: `npm test` 21/21 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
   `db.test.ts`, `fuel.test.ts`).
 
 ## Where work picks up next
 
 Owner verifies the live site on desktop Edge and iPad Safari behind Cloudflare Access, clicks
-**Import JSON** to load git-ignored `data/cavalier-import.json` into production D1, and confirms the
+**Import JSON** to load git-ignored `data/cars-import.json` (both vehicles at once) into production
+D1, tests switching between the two cars in the header dropdown, and confirms the
 `Build <7-char sha>` footer.
 
 ## Cloudflare setup

@@ -1,10 +1,11 @@
 import { z } from 'zod';
-import { getPrimaryVehicle } from '../../server/db.ts';
+import { getVehicleById } from '../../server/db.ts';
 import { json, jsonError, type Env } from '../../server/http.ts';
 import { drivingScheduleSchema, isoDateSchema } from '../../src/model/schemas.ts';
 
 const patchVehicleSchema = z
   .object({
+    vehicleId: z.string().min(1).optional(),
     name: z.string().min(1).max(120).optional(),
     currentOdometer: z.number().int().min(0).max(2_000_000).optional(),
     odometerUpdatedAt: isoDateSchema.nullable().optional(),
@@ -15,11 +16,6 @@ const patchVehicleSchema = z
   .strict();
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
-  const vehicle = await getPrimaryVehicle(context.env.DB);
-  if (!vehicle) {
-    return jsonError(404, 'No vehicle configured yet', 'NO_VEHICLE');
-  }
-
   let body: unknown;
   try {
     body = await context.request.json();
@@ -30,6 +26,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const parsed = patchVehicleSchema.safeParse(body);
   if (!parsed.success) {
     return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid input', 'VALIDATION_ERROR');
+  }
+
+  const vehicle = await getVehicleById(context.env.DB, parsed.data.vehicleId);
+  if (!vehicle) {
+    return jsonError(404, 'No vehicle configured yet', 'NO_VEHICLE');
   }
 
   const now = new Date().toISOString();

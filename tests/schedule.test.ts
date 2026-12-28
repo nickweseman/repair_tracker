@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   addMonthsIso,
   buildDefaultRules,
+  buildRulesFromPresets,
   diffDays,
+  EQUINOX_2016_24L_RULES,
   evaluateAllRules,
   evaluateRule,
 } from '../src/model/schedule.ts';
@@ -114,5 +116,13 @@ describe('maintenance interval engine', () => {
     expect(results[firstOil].status).toBe('ok');
     expect(firstAir).toBeLessThan(firstWiper);
     expect(firstWiper).toBeLessThan(firstOil);
+  });
+
+  it('builds official 2016 Equinox 2.4L rules including cabin air filter', () => {
+    const eqRules = buildRulesFromPresets('veh-eq', EQUINOX_2016_24L_RULES);
+    const cabin = eqRules.find((r) => r.categoryKey === 'cabin_air_filter');
+    expect(cabin).toBeDefined();
+    expect(cabin?.cityIntervalMiles).toBe(22500);
+    expect(cabin?.cityIntervalMonths).toBe(24);
   });
 });

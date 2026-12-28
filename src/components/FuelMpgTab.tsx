@@ -128,7 +128,7 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
               Fuel Economy &amp; Fill-Up Log ({summary.totalFillUps} fill-ups)
             </h2>
             <p className="text-xs text-slate-500">
-              EPA 2001 Cavalier 2.2L ratings: {vehicle.epaCity ?? 21} City /{' '}
+              EPA {vehicle.year} {vehicle.model} ratings: {vehicle.epaCity ?? 21} City /{' '}
               {vehicle.epaHighway ?? 29} Hwy / {vehicle.epaCombined ?? 24} Combined MPG
             </p>
           </div>

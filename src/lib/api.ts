@@ -1,7 +1,7 @@
 import type {
+  AnyImportBundle,
   DrivingSchedule,
   FuelEntry,
-  ImportBundle,
   MaintenanceRule,
   ServiceEntry,
   Vehicle,
@@ -9,6 +9,8 @@ import type {
 } from '../model/index.ts';
 
 export interface AppState {
+  vehicles: Vehicle[];
+  activeVehicleId: string | null;
   vehicle: Vehicle | null;
   rules: MaintenanceRule[];
   serviceEntries: ServiceEntry[];
@@ -17,6 +19,7 @@ export interface AppState {
 }
 
 export interface CreateServiceInput {
+  vehicleId?: string;
   categoryKey: string | null;
   task: string;
   serviceDate: string;
@@ -29,6 +32,7 @@ export interface CreateServiceInput {
 }
 
 export interface PatchVehicleInput {
+  vehicleId?: string;
   name?: string;
   currentOdometer?: number;
   odometerUpdatedAt?: string | null;
@@ -65,8 +69,9 @@ async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export function fetchState(): Promise<AppState> {
-  return apiRequest<AppState>('/api/state');
+export function fetchState(vehicleId?: string | null): Promise<AppState> {
+  const qs = vehicleId ? `?vehicleId=${encodeURIComponent(vehicleId)}` : '';
+  return apiRequest<AppState>(`/api/state${qs}`);
 }
 
 export function initializeVehicle(input?: {
@@ -112,6 +117,7 @@ export function deleteServiceEntry(id: string): Promise<{ deleted: boolean; id: 
 }
 
 export interface CreateWatchInput {
+  vehicleId?: string;
   title: string;
   severity: WatchItem['severity'];
   status: WatchItem['status'];
@@ -128,6 +134,7 @@ export interface PatchWatchInput {
 }
 
 export interface CreateFuelInput {
+  vehicleId?: string;
   fillDate: string;
   gallons: number;
   prevOdometer: number | null;
@@ -183,6 +190,6 @@ export function importJsonBundle(
   );
 }
 
-export function exportJsonBundle(): Promise<ImportBundle> {
-  return apiRequest<ImportBundle>('/api/export');
+export function exportJsonBundle(): Promise<AnyImportBundle> {
+  return apiRequest<AnyImportBundle>('/api/export');
 }

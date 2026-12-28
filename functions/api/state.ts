@@ -12,7 +12,9 @@ const initSchema = z
   .strict();
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const state = await getFullState(context.env.DB);
+  const url = new URL(context.request.url);
+  const vehicleId = url.searchParams.get('vehicleId');
+  const state = await getFullState(context.env.DB, vehicleId);
   return json(state);
 };
 

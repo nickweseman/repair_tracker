@@ -34,9 +34,28 @@ import { ServiceEntryModal } from './components/ServiceEntryModal.tsx';
 
 type TabKey = 'dashboard' | 'history' | 'watch' | 'fuel';
 
+const SELECTED_VEHICLE_STORAGE_KEY = 'repair_tracker_vehicle_id';
+
+function readSavedVehicleId(): string | null {
+  try {
+    return window.localStorage.getItem(SELECTED_VEHICLE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveVehicleId(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(SELECTED_VEHICLE_STORAGE_KEY, id);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [switchingVehicle, setSwitchingVehicle] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
@@ -48,12 +67,14 @@ export function App() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadState = useCallback(async () => {
+  const loadState = useCallback(async (vehicleId?: string | null) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchState();
+      const targetId = vehicleId !== undefined ? vehicleId : readSavedVehicleId();
+      const data = await fetchState(targetId);
       setState(data);
+      if (data.activeVehicleId) saveVehicleId(data.activeVehicleId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach database API');
     } finally {
@@ -64,6 +85,22 @@ export function App() {
   useEffect(() => {
     void loadState();
   }, [loadState]);
+
+  async function handleSelectVehicle(nextVehicleId: string) {
+    if (!nextVehicleId || nextVehicleId === state?.activeVehicleId) return;
+    setSwitchingVehicle(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const data = await fetchState(nextVehicleId);
+      setState(data);
+      saveVehicleId(data.activeVehicleId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to switch vehicle');
+    } finally {
+      setSwitchingVehicle(false);
+    }
+  }
 
   const overdueCount = useMemo(() => {
     if (!state?.vehicle) return 0;
@@ -110,7 +147,10 @@ export function App() {
       );
       setNotice(`Updated "${entry.task}".`);
     } else {
-      const { entry, currentOdometer } = await createServiceEntry(input);
+      const { entry, currentOdometer } = await createServiceEntry({
+        ...input,
+        vehicleId: state?.vehicle?.id,
+      });
       setState((prev) =>
         prev
           ? {
@@ -144,7 +184,7 @@ export function App() {
   }
 
   async function handleCreateWatch(input: CreateWatchInput) {
-    const { item } = await createWatchItem(input);
+    const { item } = await createWatchItem({ ...input, vehicleId: state?.vehicle?.id });
     setState((prev) => (prev ? { ...prev, watchItems: [item, ...prev.watchItems] } : prev));
     setNotice(`Added watch item "${item.title}".`);
   }
@@ -168,7 +208,10 @@ export function App() {
   }
 
   async function handleAddFuel(input: CreateFuelInput) {
-    const { entry, currentOdometer } = await createFuelEntry(input);
+    const { entry, currentOdometer } = await createFuelEntry({
+      ...input,
+      vehicleId: state?.vehicle?.id,
+    });
     setState((prev) =>
       prev
         ? {
@@ -199,14 +242,36 @@ export function App() {
   }
 
   async function handleUpdateOdometer(miles: number) {
-    const { vehicle } = await updateVehicle({ currentOdometer: miles });
-    setState((prev) => (prev ? { ...prev, vehicle } : prev));
+    const { vehicle } = await updateVehicle({
+      vehicleId: state?.vehicle?.id,
+      currentOdometer: miles,
+    });
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            vehicle,
+            vehicles: prev.vehicles.map((v) => (v.id === vehicle.id ? vehicle : v)),
+          }
+        : prev,
+    );
     setNotice(`Odometer updated to ${miles.toLocaleString()} mi.`);
   }
 
   async function handleChangeSchedule(drivingSchedule: DrivingSchedule) {
-    const { vehicle } = await updateVehicle({ drivingSchedule });
-    setState((prev) => (prev ? { ...prev, vehicle } : prev));
+    const { vehicle } = await updateVehicle({
+      vehicleId: state?.vehicle?.id,
+      drivingSchedule,
+    });
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            vehicle,
+            vehicles: prev.vehicles.map((v) => (v.id === vehicle.id ? vehicle : v)),
+          }
+        : prev,
+    );
   }
 
   async function handleStartFresh() {
@@ -230,8 +295,9 @@ export function App() {
       const raw = JSON.parse(await file.text()) as unknown;
       const res = await importJsonBundle(raw);
       setState(res.state);
+      if (res.state.activeVehicleId) saveVehicleId(res.state.activeVehicleId);
       setNotice(
-        `Imported ${res.counts.serviceEntries} service entries, ${res.counts.watchItems} watch items, and ${res.counts.fuelEntries} fuel logs.`,
+        `Imported ${res.counts.vehicles ?? 1} vehicle${(res.counts.vehicles ?? 1) === 1 ? '' : 's'}: ${res.counts.serviceEntries} service entries, ${res.counts.watchItems} watch items, and ${res.counts.fuelEntries} fuel logs.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to import JSON file');
@@ -261,13 +327,34 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-              {state?.vehicle?.name ?? 'Repair Tracker'}
-            </h1>
-            <p className="truncate text-xs text-slate-500">
+            {state && state.vehicles.length > 1 && state.vehicle ? (
+              <div className="flex items-center gap-2">
+                <label htmlFor="vehicle-switcher" className="sr-only">
+                  Select vehicle
+                </label>
+                <select
+                  id="vehicle-switcher"
+                  value={state.activeVehicleId ?? state.vehicle.id}
+                  disabled={switchingVehicle}
+                  onChange={(e) => void handleSelectVehicle(e.target.value)}
+                  className="max-w-full truncate rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-base font-bold tracking-tight text-slate-900 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-lg"
+                >
+                  {state.vehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                {state?.vehicle?.name ?? 'Repair Tracker'}
+              </h1>
+            )}
+            <p className="mt-0.5 truncate text-xs text-slate-500">
               {state?.vehicle
                 ? `${state.vehicle.engine} · Official Maintenance & Repair Log`
-                : '2001 Chevrolet Cavalier 2.2L OHV'}
+                : 'Vehicle Maintenance & Repair Tracker'}
             </p>
           </div>
 

@@ -1,6 +1,6 @@
 import { getFullState, importBundleIntoDb } from '../../server/db.ts';
 import { json, jsonError, type Env } from '../../server/http.ts';
-import { importBundleSchema } from '../../src/model/schemas.ts';
+import { anyImportBundleSchema } from '../../src/model/schemas.ts';
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   let body: unknown;
@@ -10,7 +10,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonError(400, 'Invalid JSON body', 'INVALID_JSON');
   }
 
-  const parsed = importBundleSchema.safeParse(body);
+  const parsed = anyImportBundleSchema.safeParse(body);
   if (!parsed.success) {
     return jsonError(
       400,
@@ -19,15 +19,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     );
   }
 
-  await importBundleIntoDb(context.env.DB, parsed.data);
-  const state = await getFullState(context.env.DB);
+  const summary = await importBundleIntoDb(context.env.DB, parsed.data);
+  const state = await getFullState(context.env.DB, summary.vehicleIds[0]);
   return json({
     imported: true,
     counts: {
-      rules: state.rules.length,
-      serviceEntries: state.serviceEntries.length,
-      watchItems: state.watchItems.length,
-      fuelEntries: state.fuelEntries.length,
+      vehicles: summary.vehicleIds.length,
+      serviceEntries: summary.serviceEntries,
+      watchItems: summary.watchItems,
+      fuelEntries: summary.fuelEntries,
     },
     state,
   });

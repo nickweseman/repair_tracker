@@ -99,6 +99,18 @@ export const fuelEntrySchema = z
 
 export type FuelEntry = z.infer<typeof fuelEntrySchema>;
 
+export const vehicleBundleDataSchema = z
+  .object({
+    vehicle: vehicleSchema,
+    rules: z.array(maintenanceRuleSchema),
+    serviceEntries: z.array(serviceEntrySchema),
+    watchItems: z.array(watchItemSchema),
+    fuelEntries: z.array(fuelEntrySchema),
+  })
+  .strict();
+
+export type VehicleBundleData = z.infer<typeof vehicleBundleDataSchema>;
+
 export const importBundleSchema = z
   .object({
     version: z.literal(1),
@@ -112,3 +124,16 @@ export const importBundleSchema = z
   .strict();
 
 export type ImportBundle = z.infer<typeof importBundleSchema>;
+
+export const multiImportBundleSchema = z
+  .object({
+    version: z.literal(2),
+    exportedAt: z.string().min(1),
+    vehicles: z.array(vehicleBundleDataSchema).min(1),
+  })
+  .strict();
+
+export type MultiImportBundle = z.infer<typeof multiImportBundleSchema>;
+
+export const anyImportBundleSchema = z.union([importBundleSchema, multiImportBundleSchema]);
+export type AnyImportBundle = z.infer<typeof anyImportBundleSchema>;

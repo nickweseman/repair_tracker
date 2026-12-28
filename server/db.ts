@@ -1,16 +1,19 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import {
   buildDefaultRules,
+  type AnyImportBundle,
   type DrivingSchedule,
   type FuelEntry,
-  type ImportBundle,
   type MaintenanceRule,
   type ServiceEntry,
   type Vehicle,
+  type VehicleBundleData,
   type WatchItem,
 } from '../src/model/index.ts';
 
 export interface VehicleStatePayload {
+  vehicles: Vehicle[];
+  activeVehicleId: string | null;
   vehicle: Vehicle | null;
   rules: MaintenanceRule[];
   serviceEntries: ServiceEntry[];
@@ -168,25 +171,38 @@ export function mapFuelRow(row: FuelRow): FuelEntry {
   };
 }
 
-export async function getPrimaryVehicle(db: D1Database): Promise<Vehicle | null> {
+export async function listVehicles(db: D1Database): Promise<Vehicle[]> {
+  const res = await db
+    .prepare('SELECT * FROM vehicles ORDER BY created_at ASC, name ASC')
+    .all<VehicleRow>();
+  return (res.results ?? []).map(mapVehicleRow);
+}
+
+export async function getVehicleById(
+  db: D1Database,
+  vehicleId?: string | null,
+): Promise<Vehicle | null> {
+  if (vehicleId) {
+    const row = await db
+      .prepare('SELECT * FROM vehicles WHERE id = ?')
+      .bind(vehicleId)
+      .first<VehicleRow>();
+    if (row) return mapVehicleRow(row);
+  }
   const row = await db
-    .prepare('SELECT * FROM vehicles ORDER BY created_at ASC LIMIT 1')
+    .prepare('SELECT * FROM vehicles ORDER BY created_at ASC, name ASC LIMIT 1')
     .first<VehicleRow>();
   return row ? mapVehicleRow(row) : null;
 }
 
-export async function getFullState(db: D1Database): Promise<VehicleStatePayload> {
-  const vehicle = await getPrimaryVehicle(db);
-  if (!vehicle) {
-    return {
-      vehicle: null,
-      rules: [],
-      serviceEntries: [],
-      watchItems: [],
-      fuelEntries: [],
-    };
-  }
+export async function getPrimaryVehicle(db: D1Database): Promise<Vehicle | null> {
+  return getVehicleById(db, null);
+}
 
+export async function getVehicleBundleData(
+  db: D1Database,
+  vehicle: Vehicle,
+): Promise<VehicleBundleData> {
   const [rulesRes, servicesRes, watchRes, fuelRes] = await Promise.all([
     db
       .prepare('SELECT * FROM maintenance_rules WHERE vehicle_id = ? ORDER BY sort_order ASC')
@@ -218,6 +234,34 @@ export async function getFullState(db: D1Database): Promise<VehicleStatePayload>
     serviceEntries: (servicesRes.results ?? []).map(mapServiceRow),
     watchItems: (watchRes.results ?? []).map(mapWatchRow),
     fuelEntries: (fuelRes.results ?? []).map(mapFuelRow),
+  };
+}
+
+export async function getFullState(
+  db: D1Database,
+  requestedVehicleId?: string | null,
+): Promise<VehicleStatePayload> {
+  const vehicles = await listVehicles(db);
+  if (vehicles.length === 0) {
+    return {
+      vehicles: [],
+      activeVehicleId: null,
+      vehicle: null,
+      rules: [],
+      serviceEntries: [],
+      watchItems: [],
+      fuelEntries: [],
+    };
+  }
+
+  const active =
+    (requestedVehicleId ? vehicles.find((v) => v.id === requestedVehicleId) : null) ?? vehicles[0];
+  const data = await getVehicleBundleData(db, active);
+
+  return {
+    vehicles,
+    activeVehicleId: active.id,
+    ...data,
   };
 }
 
@@ -293,11 +337,10 @@ export async function initializeDefaultVehicle(
   return getFullState(db);
 }
 
-export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): Promise<void> {
+async function upsertSingleVehicleBundle(db: D1Database, data: VehicleBundleData): Promise<void> {
   const now = new Date().toISOString();
-  const v = bundle.vehicle;
+  const v = data.vehicle;
 
-  // Replace existing data for this vehicle cleanly in batches (D1 batch limit is generous, chunk by 80)
   await db.batch([
     db.prepare('DELETE FROM fuel_entries WHERE vehicle_id = ?').bind(v.id),
     db.prepare('DELETE FROM watch_items WHERE vehicle_id = ?').bind(v.id),
@@ -333,7 +376,7 @@ export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): 
   ]);
 
   const allInserts = [
-    ...bundle.rules.map((r) =>
+    ...data.rules.map((r) =>
       db
         .prepare(
           `INSERT INTO maintenance_rules (
@@ -358,7 +401,7 @@ export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): 
           r.sortOrder,
         ),
     ),
-    ...bundle.serviceEntries.map((s) =>
+    ...data.serviceEntries.map((s) =>
       db
         .prepare(
           `INSERT INTO service_entries (
@@ -382,7 +425,7 @@ export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): 
           now,
         ),
     ),
-    ...bundle.watchItems.map((w) =>
+    ...data.watchItems.map((w) =>
       db
         .prepare(
           `INSERT INTO watch_items (
@@ -403,7 +446,7 @@ export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): 
           now,
         ),
     ),
-    ...bundle.fuelEntries.map((f) =>
+    ...data.fuelEntries.map((f) =>
       db
         .prepare(
           `INSERT INTO fuel_entries (
@@ -429,4 +472,38 @@ export async function importBundleIntoDb(db: D1Database, bundle: ImportBundle): 
   for (let i = 0; i < allInserts.length; i += CHUNK_SIZE) {
     await db.batch(allInserts.slice(i, i + CHUNK_SIZE));
   }
+}
+
+export async function importBundleIntoDb(
+  db: D1Database,
+  bundle: AnyImportBundle,
+): Promise<{
+  vehicleIds: string[];
+  serviceEntries: number;
+  watchItems: number;
+  fuelEntries: number;
+}> {
+  const items: VehicleBundleData[] =
+    bundle.version === 2
+      ? bundle.vehicles
+      : [
+          {
+            vehicle: bundle.vehicle,
+            rules: bundle.rules,
+            serviceEntries: bundle.serviceEntries,
+            watchItems: bundle.watchItems,
+            fuelEntries: bundle.fuelEntries,
+          },
+        ];
+
+  for (const item of items) {
+    await upsertSingleVehicleBundle(db, item);
+  }
+
+  return {
+    vehicleIds: items.map((i) => i.vehicle.id),
+    serviceEntries: items.reduce((sum, i) => sum + i.serviceEntries.length, 0),
+    watchItems: items.reduce((sum, i) => sum + i.watchItems.length, 0),
+    fuelEntries: items.reduce((sum, i) => sum + i.fuelEntries.length, 0),
+  };
 }

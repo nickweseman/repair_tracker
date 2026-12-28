@@ -308,8 +308,9 @@ export function MaintenanceDashboard({
               Official Maintenance Schedule ({evaluations.length} items)
             </h2>
             <p className="text-xs text-slate-500">
-              Evaluated by mileage and elapsed time (whichever comes first) for the 2001 Cavalier
-              2.2L OHV.
+              Evaluated by mileage and elapsed time (whichever comes first) for the {vehicle.year}{' '}
+              {vehicle.make} {vehicle.model}
+              {vehicle.engine ? ` (${vehicle.engine})` : ''}.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">

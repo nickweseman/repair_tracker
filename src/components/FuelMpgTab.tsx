@@ -95,21 +95,29 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
     await onDeleteFuel(id);
   }
 
-  // SVG chart geometry
+  // Auto-scaled SVG chart geometry
   const W = 720;
-  const H = 200;
-  const PAD_L = 36;
+  const H = 210;
+  const PAD_L = 38;
   const PAD_R = 16;
-  const PAD_T = 14;
+  const PAD_T = 16;
   const PAD_B = 26;
-  const minY = 18;
-  const maxY = 38;
+  const allVals = [
+    ...chartPoints.map((p) => p.mpg),
+    vehicle.epaCity ?? 21,
+    vehicle.epaHighway ?? 29,
+    vehicle.epaCombined ?? 24,
+  ];
+  const minY = Math.max(10, Math.floor((Math.min(...allVals) - 2) / 5) * 5);
+  const maxY = Math.min(60, Math.ceil((Math.max(...allVals) + 2) / 5) * 5);
   const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
+  const yTicks: number[] = [];
+  for (let t = minY; t <= maxY; t += 5) yTicks.push(t);
 
   const yFor = (val: number) => {
     const clamped = Math.max(minY, Math.min(maxY, val));
-    return PAD_T + plotH - ((clamped - minY) / (maxY - minY)) * plotH;
+    return PAD_T + plotH - ((clamped - minY) / Math.max(1, maxY - minY)) * plotH;
   };
   const xFor = (idx: number, total: number) =>
     total <= 1 ? PAD_L + plotW / 2 : PAD_L + (idx / (total - 1)) * plotW;
@@ -117,17 +125,21 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
   const polylinePoints = chartPoints
     .map((pt, idx) => `${xFor(idx, chartPoints.length).toFixed(1)},${yFor(pt.mpg).toFixed(1)}`)
     .join(' ');
+  const areaPoints =
+    chartPoints.length >= 2
+      ? `${xFor(0, chartPoints.length).toFixed(1)},${(PAD_T + plotH).toFixed(1)} ${polylinePoints} ${xFor(chartPoints.length - 1, chartPoints.length).toFixed(1)},${(PAD_T + plotH).toFixed(1)}`
+      : '';
 
   return (
     <div className="space-y-4">
       {/* Summary & Quick Add */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
               Fuel Economy &amp; Fill-Up Log ({summary.totalFillUps} fill-ups)
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               EPA {vehicle.year} {vehicle.model} ratings: {vehicle.epaCity ?? 21} City /{' '}
               {vehicle.epaHighway ?? 29} Hwy / {vehicle.epaCombined ?? 24} Combined MPG
             </p>
@@ -138,34 +150,34 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
               setPrevOdomText(latestOdom > 0 ? String(latestOdom) : '');
               setShowAdd((v) => !v);
             }}
-            className="self-start rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 sm:self-auto"
+            className="self-start rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-sky-600 sm:self-auto"
           >
             {showAdd ? 'Close Form' : '+ Log Fill-Up'}
           </button>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg bg-blue-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-blue-700">Overall Average</div>
-            <div className="text-xl font-bold text-blue-950">
+          <div className="rounded-xl bg-sky-50/80 px-3.5 py-2.5 ring-1 ring-sky-200/70">
+            <div className="text-xs font-medium text-sky-800">Overall Average</div>
+            <div className="tabular-nums mt-0.5 text-xl font-bold text-slate-950">
               {summary.overallMpg !== null ? `${summary.overallMpg.toFixed(1)} MPG` : '—'}
             </div>
           </div>
-          <div className="rounded-lg bg-slate-50 px-3 py-2">
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200/70">
             <div className="text-xs font-medium text-slate-600">Recent 10 Fills</div>
-            <div className="text-xl font-bold text-slate-900">
+            <div className="tabular-nums mt-0.5 text-xl font-bold text-slate-900">
               {summary.recentMpg !== null ? `${summary.recentMpg.toFixed(1)} MPG` : '—'}
             </div>
           </div>
-          <div className="rounded-lg bg-emerald-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-emerald-700">Best Tank</div>
-            <div className="text-xl font-bold text-emerald-900">
+          <div className="rounded-xl bg-emerald-50/80 px-3.5 py-2.5 ring-1 ring-emerald-200/70">
+            <div className="text-xs font-medium text-emerald-800">Best Tank</div>
+            <div className="tabular-nums mt-0.5 text-xl font-bold text-emerald-950">
               {summary.bestMpg !== null ? `${summary.bestMpg.toFixed(1)} MPG` : '—'}
             </div>
           </div>
-          <div className="rounded-lg bg-slate-50 px-3 py-2">
+          <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200/70">
             <div className="text-xs font-medium text-slate-600">Tracked Miles</div>
-            <div className="text-xl font-bold text-slate-900">
+            <div className="tabular-nums mt-0.5 text-xl font-bold text-slate-900">
               {summary.totalMiles.toLocaleString()} mi
             </div>
           </div>
@@ -281,18 +293,18 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
 
       {/* SVG MPG Trend Chart */}
       {chartPoints.length >= 2 && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-slate-900">MPG Trend</h3>
+            <h3 className="text-sm font-bold tracking-tight text-slate-900">MPG Trend</h3>
             <div className="flex items-center gap-4 text-[11px] text-slate-500">
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-2 w-3 rounded-xs bg-blue-600" /> Actual MPG
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-2 w-3 rounded-xs bg-sky-600" /> Actual MPG
               </span>
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1.5">
                 <span className="inline-block h-0.5 w-3 border-t-2 border-dashed border-emerald-500" />{' '}
                 EPA Hwy ({vehicle.epaHighway ?? 29})
               </span>
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1.5">
                 <span className="inline-block h-0.5 w-3 border-t-2 border-dashed border-amber-500" />{' '}
                 EPA Comb ({vehicle.epaCombined ?? 24})
               </span>
@@ -302,11 +314,18 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
           <div className="mt-3 overflow-x-auto">
             <svg
               viewBox={`0 0 ${W} ${H}`}
-              className="h-48 w-full min-w-[480px]"
+              className="h-52 w-full min-w-[480px]"
               role="img"
               aria-label="Fuel economy MPG trend chart"
             >
-              {[20, 25, 30, 35].map((tick) => (
+              <defs>
+                <linearGradient id="mpgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0284c7" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#0284c7" stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+
+              {yTicks.map((tick) => (
                 <g key={tick}>
                   <line
                     x1={PAD_L}
@@ -317,7 +336,7 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
                     strokeWidth="1"
                   />
                   <text
-                    x={PAD_L - 6}
+                    x={PAD_L - 8}
                     y={yFor(tick) + 3}
                     textAnchor="end"
                     fontSize="10"
@@ -348,10 +367,12 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
                 strokeDasharray="4 4"
               />
 
+              {areaPoints && <polygon fill="url(#mpgAreaGrad)" points={areaPoints} />}
+
               <polyline
                 fill="none"
-                stroke="#2563eb"
-                strokeWidth="2"
+                stroke="#0284c7"
+                strokeWidth="2.2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 points={polylinePoints}
@@ -370,7 +391,7 @@ export function FuelMpgTab({ vehicle, fuelEntries, onAddFuel, onDeleteFuel }: Fu
       )}
 
       {/* Fill-up table */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
         {rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">No fuel fill-ups logged yet.</div>
         ) : (

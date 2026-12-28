@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { MaintenanceRule, ServiceEntry } from '../model/index.ts';
 import type { CreateServiceInput } from '../lib/api.ts';
 import { todayIsoLocal } from '../lib/format.ts';
+import { IconWrench, IconX } from './Icons.tsx';
 
 export interface ServiceEntryModalProps {
   open: boolean;
@@ -66,6 +67,15 @@ export function ServiceEntryModal({
       setComments('');
     }
   }, [open, editingEntry, initialCategoryKey, initialTask, currentOdometer, rules]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !saving) onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, saving, onClose]);
 
   if (!open) return null;
 
@@ -149,7 +159,7 @@ export function ServiceEntryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-modal-title"
@@ -157,18 +167,24 @@ export function ServiceEntryModal({
         if (e.target === e.currentTarget && !saving) onClose();
       }}
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 id="service-modal-title" className="text-lg font-semibold text-slate-900">
-            {editingEntry ? 'Edit Service Entry' : 'Log Repair or Service'}
-          </h2>
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 sm:rounded-2xl sm:p-6">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-200/70">
+              <IconWrench className="h-4 w-4" />
+            </div>
+            <h2 id="service-modal-title" className="text-base font-bold text-slate-900">
+              {editingEntry ? 'Edit Service Entry' : 'Log Repair or Service'}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
-            Close
+            <IconX className="h-4 w-4" />
           </button>
         </div>
 

@@ -15,6 +15,7 @@ import {
   formatMiles,
   todayIsoLocal,
 } from '../lib/format.ts';
+import { IconAlertTriangle, IconCheckCircle, IconClock, IconWrench } from './Icons.tsx';
 
 interface MaintenanceDashboardProps {
   vehicle: Vehicle;
@@ -25,11 +26,46 @@ interface MaintenanceDashboardProps {
   onChangeSchedule: (schedule: DrivingSchedule) => Promise<void>;
   onLogForRule: (rule: MaintenanceRule) => void;
   onEditEntry: (entry: ServiceEntry) => void;
+  onOpenWatchTab?: () => void;
+  onOpenHistoryTab?: () => void;
 }
 
 type FilterMode = 'all' | 'attention' | 'ok' | 'unknown';
 
-function statusBadge(ev: MaintenanceEvaluation): { label: string; classes: string } {
+function computeUsagePercent(ev: MaintenanceEvaluation): number | null {
+  if (ev.status === 'unknown') return null;
+  let pct = 0;
+  let hasMetric = false;
+  if (ev.intervalMiles && ev.milesSince !== null) {
+    pct = Math.max(pct, (ev.milesSince / ev.intervalMiles) * 100);
+    hasMetric = true;
+  }
+  if (ev.intervalMonths && ev.monthsSince !== null) {
+    pct = Math.max(pct, (ev.monthsSince / ev.intervalMonths) * 100);
+    hasMetric = true;
+  }
+  if (!hasMetric) return null;
+  return Math.max(0, Math.min(100, Math.round(pct)));
+}
+
+function progressBarClasses(status: MaintenanceEvaluation['status']): string {
+  switch (status) {
+    case 'overdue':
+      return 'bg-red-500';
+    case 'due_soon':
+      return 'bg-amber-500';
+    case 'ok':
+      return 'bg-emerald-500';
+    case 'unknown':
+      return 'bg-slate-300';
+  }
+}
+
+function statusBadge(ev: MaintenanceEvaluation): {
+  label: string;
+  classes: string;
+  kind: MaintenanceEvaluation['status'];
+} {
   if (ev.status === 'overdue') {
     const reasons: string[] = [];
     if (ev.milesRemaining !== null && ev.milesRemaining <= 0) {
@@ -39,8 +75,9 @@ function statusBadge(ev: MaintenanceEvaluation): { label: string; classes: strin
       reasons.push(`${formatDurationDays(ev.daysRemaining)} over`);
     }
     return {
-      label: reasons.length ? `Overdue (${reasons.join(' · ')})` : 'Overdue',
-      classes: 'bg-red-100 text-red-800 border-red-200',
+      label: reasons.length ? `Overdue · ${reasons.join(' · ')}` : 'Overdue',
+      classes: 'bg-red-50 text-red-700 ring-1 ring-red-200',
+      kind: 'overdue',
     };
   }
   if (ev.status === 'due_soon') {
@@ -52,33 +89,23 @@ function statusBadge(ev: MaintenanceEvaluation): { label: string; classes: strin
       reasons.push(`in ${formatDurationDays(ev.daysRemaining)}`);
     }
     return {
-      label: reasons.length ? `Due Soon (${reasons.join(' · ')})` : 'Due Soon',
-      classes: 'bg-amber-100 text-amber-900 border-amber-200',
+      label: reasons.length ? `Due Soon · ${reasons.join(' · ')}` : 'Due Soon',
+      classes: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+      kind: 'due_soon',
     };
   }
   if (ev.status === 'unknown') {
     return {
       label: 'No Record Yet',
-      classes: 'bg-slate-100 text-slate-700 border-slate-200',
+      classes: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
+      kind: 'unknown',
     };
   }
   return {
     label: 'Up to Date',
-    classes: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    classes: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+    kind: 'ok',
   };
-}
-
-function accentBorder(status: MaintenanceEvaluation['status']): string {
-  switch (status) {
-    case 'overdue':
-      return 'border-l-4 border-l-red-500';
-    case 'due_soon':
-      return 'border-l-4 border-l-amber-500';
-    case 'unknown':
-      return 'border-l-4 border-l-slate-300';
-    case 'ok':
-      return 'border-l-4 border-l-emerald-500';
-  }
 }
 
 export function MaintenanceDashboard({
@@ -90,6 +117,8 @@ export function MaintenanceDashboard({
   onChangeSchedule,
   onLogForRule,
   onEditEntry,
+  onOpenWatchTab,
+  onOpenHistoryTab,
 }: MaintenanceDashboardProps) {
   const today = todayIsoLocal();
   const [editingOdometer, setEditingOdometer] = useState(false);
@@ -149,15 +178,15 @@ export function MaintenanceDashboard({
 
   return (
     <div className="space-y-6">
-      {/* Vehicle Summary & Controls */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      {/* Vehicle Instrument Card */}
+      <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 p-5 text-white shadow-md ring-1 ring-slate-800 sm:p-6">
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               Current Odometer
             </div>
             {editingOdometer ? (
-              <form onSubmit={handleOdometerSubmit} className="mt-1 flex items-center gap-2">
+              <form onSubmit={handleOdometerSubmit} className="mt-1.5 flex items-center gap-2">
                 <input
                   type="number"
                   inputMode="numeric"
@@ -165,13 +194,13 @@ export function MaintenanceDashboard({
                   step={1}
                   value={odometerInput}
                   onChange={(e) => setOdometerInput(e.target.value)}
-                  className="w-36 rounded-lg border border-blue-400 px-3 py-1.5 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="tabular-nums w-36 rounded-lg border border-sky-400 bg-slate-950 px-3 py-1.5 text-base font-semibold text-white focus:ring-2 focus:ring-sky-400/30 focus:outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   disabled={odometerSaving}
-                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
                 >
                   Save
                 </button>
@@ -181,15 +210,16 @@ export function MaintenanceDashboard({
                     setOdometerInput(String(vehicle.currentOdometer));
                     setEditingOdometer(false);
                   }}
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/15"
                 >
                   Cancel
                 </button>
               </form>
             ) : (
-              <div className="mt-0.5 flex items-baseline gap-3">
-                <span className="text-2xl font-bold tracking-tight text-slate-900">
-                  {vehicle.currentOdometer.toLocaleString()} mi
+              <div className="mt-1 flex flex-wrap items-baseline gap-3">
+                <span className="tabular-nums text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                  {vehicle.currentOdometer.toLocaleString()}
+                  <span className="ml-1.5 text-base font-medium text-slate-400">mi</span>
                 </span>
                 <button
                   type="button"
@@ -197,30 +227,32 @@ export function MaintenanceDashboard({
                     setOdometerInput(String(vehicle.currentOdometer));
                     setEditingOdometer(true);
                   }}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                  className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-sky-300 ring-1 ring-white/10 transition hover:bg-white/15 hover:text-sky-200"
                 >
                   Update
                 </button>
                 {vehicle.odometerUpdatedAt && (
-                  <span className="text-xs text-slate-400">as of {vehicle.odometerUpdatedAt}</span>
+                  <span className="tabular-nums text-xs text-slate-400">
+                    as of {vehicle.odometerUpdatedAt}
+                  </span>
                 )}
               </div>
             )}
           </div>
 
           <div className="flex flex-col items-start gap-1.5 md:items-end">
-            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
               Official GM Schedule
             </span>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+            <div className="inline-flex rounded-xl bg-slate-950/70 p-1 ring-1 ring-white/10">
               <button
                 type="button"
                 disabled={scheduleSaving}
                 onClick={() => handleScheduleToggle('city')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   vehicle.drivingSchedule === 'city'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-500 text-slate-950 shadow-xs'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 Short Trip / City
@@ -229,10 +261,10 @@ export function MaintenanceDashboard({
                 type="button"
                 disabled={scheduleSaving}
                 onClick={() => handleScheduleToggle('highway')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   vehicle.drivingSchedule === 'highway'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-500 text-slate-950 shadow-xs'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 Long Trip / Highway
@@ -241,44 +273,99 @@ export function MaintenanceDashboard({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-4">
-          <div className="rounded-lg bg-red-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-red-700">Overdue</div>
-            <div className="text-xl font-bold text-red-900">{overdueItems.length}</div>
-          </div>
-          <div className="rounded-lg bg-amber-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-amber-800">Due Soon</div>
-            <div className="text-xl font-bold text-amber-900">{dueSoonItems.length}</div>
-          </div>
-          <div className="rounded-lg bg-emerald-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-emerald-700">Up to Date</div>
-            <div className="text-xl font-bold text-emerald-900">{okItems.length}</div>
-          </div>
-          <div className="rounded-lg bg-indigo-50/80 px-3 py-2">
-            <div className="text-xs font-medium text-indigo-700">Active Watch Items</div>
-            <div className="text-xl font-bold text-indigo-900">{activeWatchItems.length}</div>
-          </div>
+        <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-white/10 pt-5 sm:grid-cols-4">
+          <button
+            type="button"
+            onClick={() => setFilter('attention')}
+            className="group rounded-xl bg-white/5 px-3.5 py-3 text-left ring-1 ring-white/10 transition hover:bg-red-500/15 hover:ring-red-400/40"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-red-300">Overdue</span>
+              <span
+                className={`h-2 w-2 rounded-full ${overdueItems.length > 0 ? 'bg-red-400' : 'bg-slate-600'}`}
+              />
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-white">
+              {overdueItems.length}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilter('attention')}
+            className="group rounded-xl bg-white/5 px-3.5 py-3 text-left ring-1 ring-white/10 transition hover:bg-amber-500/15 hover:ring-amber-400/40"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-amber-300">Due Soon</span>
+              <span
+                className={`h-2 w-2 rounded-full ${dueSoonItems.length > 0 ? 'bg-amber-400' : 'bg-slate-600'}`}
+              />
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-white">
+              {dueSoonItems.length}
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilter('ok')}
+            className="group rounded-xl bg-white/5 px-3.5 py-3 text-left ring-1 ring-white/10 transition hover:bg-emerald-500/15 hover:ring-emerald-400/40"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-emerald-300">Up to Date</span>
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-white">{okItems.length}</div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenWatchTab?.()}
+            className="group rounded-xl bg-white/5 px-3.5 py-3 text-left ring-1 ring-white/10 transition hover:bg-sky-500/15 hover:ring-sky-400/40"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-sky-300">Watch Items</span>
+              <span
+                className={`h-2 w-2 rounded-full ${activeWatchItems.length > 0 ? 'bg-sky-400' : 'bg-slate-600'}`}
+              />
+            </div>
+            <div className="tabular-nums mt-1 text-2xl font-bold text-white">
+              {activeWatchItems.length}
+            </div>
+          </button>
         </div>
       </section>
 
-      {/* Active Watch Items Banner (if any high/medium open items) */}
+      {/* Active Watch Items Banner */}
       {activeWatchItems.length > 0 && (
-        <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 sm:p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-indigo-900">
-              Active Watch Items &amp; Known Issues ({activeWatchItems.length})
-            </h2>
+        <section className="rounded-2xl border border-amber-200/80 bg-white p-4 shadow-xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <IconAlertTriangle className="h-4 w-4 text-amber-600" />
+              <h2 className="text-xs font-bold tracking-wider text-slate-900 uppercase">
+                Active Watch Items ({activeWatchItems.length})
+              </h2>
+            </div>
+            {onOpenWatchTab && (
+              <button
+                type="button"
+                onClick={onOpenWatchTab}
+                className="text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline"
+              >
+                Manage →
+              </button>
+            )}
           </div>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 divide-y divide-slate-100">
             {activeWatchItems.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-col justify-between gap-1 rounded-lg border border-indigo-100 bg-white px-3.5 py-2.5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-1 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-block h-2 w-2 rounded-full ${
+                      className={`inline-block h-2 w-2 shrink-0 rounded-full ${
                         item.severity === 'high'
                           ? 'bg-red-500'
                           : item.severity === 'medium'
@@ -287,13 +374,15 @@ export function MaintenanceDashboard({
                       }`}
                     />
                     <span className="text-sm font-semibold text-slate-900">{item.title}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium uppercase text-slate-600">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-600 uppercase">
                       {item.status}
                     </span>
                   </div>
                   {item.notes && <p className="mt-0.5 text-xs text-slate-600">{item.notes}</p>}
                 </div>
-                <span className="shrink-0 text-xs text-slate-400">Since {item.firstNotedDate}</span>
+                <span className="tabular-nums shrink-0 text-xs text-slate-400">
+                  Since {item.firstNotedDate}
+                </span>
               </li>
             ))}
           </ul>
@@ -302,15 +391,15 @@ export function MaintenanceDashboard({
 
       {/* Official Maintenance Schedule */}
       <section>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Official Maintenance Schedule ({evaluations.length} items)
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
+              Official Maintenance Schedule
             </h2>
-            <p className="text-xs text-slate-500">
-              Evaluated by mileage and elapsed time (whichever comes first) for the {vehicle.year}{' '}
+            <p className="mt-0.5 text-xs text-slate-500">
+              Evaluated by mileage and elapsed time (whichever comes first) · {vehicle.year}{' '}
               {vehicle.make} {vehicle.model}
-              {vehicle.engine ? ` (${vehicle.engine})` : ''}.
+              {vehicle.engine ? ` (${vehicle.engine})` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -325,10 +414,10 @@ export function MaintenanceDashboard({
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   filter === key
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'bg-slate-900 text-white shadow-2xs'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 {label}
@@ -337,37 +426,54 @@ export function MaintenanceDashboard({
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="mt-3.5 grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {filteredEvaluations.map((ev) => {
             const badge = statusBadge(ev);
+            const usagePct = computeUsagePercent(ev);
             return (
               <article
                 key={ev.rule.id}
-                className={`flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs ${accentBorder(ev.status)}`}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-slate-300 hover:shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-bold text-slate-900">{ev.rule.label}</h3>
-                      <p className="text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-slate-500">
                         {formatInterval(ev.intervalMiles, ev.intervalMonths)}
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.classes}`}
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.classes}`}
                     >
-                      {badge.label}
+                      {badge.kind === 'overdue' && <IconAlertTriangle className="h-3 w-3" />}
+                      {badge.kind === 'due_soon' && <IconClock className="h-3 w-3" />}
+                      {badge.kind === 'ok' && <IconCheckCircle className="h-3 w-3" />}
+                      <span>{badge.label}</span>
                     </span>
                   </div>
 
-                  {ev.rule.description && (
-                    <p className="mt-2 text-xs text-slate-600">{ev.rule.description}</p>
+                  {usagePct !== null && (
+                    <div className="mt-3">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className={`h-full rounded-full transition-all ${progressBarClasses(ev.status)}`}
+                          style={{ width: `${Math.max(4, usagePct)}%` }}
+                        />
+                      </div>
+                    </div>
                   )}
 
-                  <dl className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-xs">
+                  {ev.rule.description && (
+                    <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+                      {ev.rule.description}
+                    </p>
+                  )}
+
+                  <dl className="mt-3 grid grid-cols-2 gap-2.5 rounded-xl bg-slate-50/90 p-2.5 text-xs ring-1 ring-slate-100">
                     <div>
-                      <dt className="text-slate-500">Last Done</dt>
-                      <dd className="font-semibold text-slate-900">
+                      <dt className="text-[11px] font-medium text-slate-500">Last Done</dt>
+                      <dd className="tabular-nums mt-0.5 font-semibold text-slate-900">
                         {ev.lastServiceDate ? ev.lastServiceDate : 'Never recorded'}
                         {ev.lastServiceMileage !== null && (
                           <span className="block font-normal text-slate-500">
@@ -377,8 +483,8 @@ export function MaintenanceDashboard({
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Next Due</dt>
-                      <dd className="font-semibold text-slate-900">
+                      <dt className="text-[11px] font-medium text-slate-500">Next Due</dt>
+                      <dd className="tabular-nums mt-0.5 font-semibold text-slate-900">
                         {ev.nextDueDate ? ev.nextDueDate : '—'}
                         {ev.nextDueMileage !== null && (
                           <span className="block font-normal text-slate-500">
@@ -390,7 +496,7 @@ export function MaintenanceDashboard({
                   </dl>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                   <span
                     className="truncate text-[11px] text-slate-400"
                     title={ev.rule.officialSource}
@@ -400,9 +506,10 @@ export function MaintenanceDashboard({
                   <button
                     type="button"
                     onClick={() => onLogForRule(ev.rule)}
-                    className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-600"
                   >
-                    Log Service
+                    <IconWrench className="h-3 w-3" />
+                    <span>Log Service</span>
                   </button>
                 </div>
               </article>
@@ -412,17 +519,30 @@ export function MaintenanceDashboard({
       </section>
 
       {/* Recent Service Entries */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900">
-            Recent Service &amp; Repair Entries ({serviceEntries.length} total)
-          </h2>
-          <span className="text-xs text-slate-400">Click any entry to edit</span>
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
+              Recent Service Activity
+            </h2>
+            <p className="text-xs text-slate-500">
+              {serviceEntries.length} total entries · Click any row to edit
+            </p>
+          </div>
+          {onOpenHistoryTab && serviceEntries.length > recentEntries.length && (
+            <button
+              type="button"
+              onClick={onOpenHistoryTab}
+              className="text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline"
+            >
+              View all →
+            </button>
+          )}
         </div>
 
         {recentEntries.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
-            No service entries recorded yet. Click &ldquo;+ Log Repair&rdquo; above or import your
+          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-500">
+            No service entries recorded yet. Click &ldquo;Log Repair&rdquo; above or import your
             history JSON.
           </p>
         ) : (
@@ -432,13 +552,13 @@ export function MaintenanceDashboard({
                 <button
                   type="button"
                   onClick={() => onEditEntry(entry)}
-                  className="flex w-full flex-col gap-1 py-3 text-left transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
+                  className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-1 rounded-xl px-2 py-3 text-left transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">{entry.task}</span>
                       {entry.shop && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                           {entry.shop}
                         </span>
                       )}
@@ -447,7 +567,7 @@ export function MaintenanceDashboard({
                       <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{entry.comments}</p>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3 text-xs text-slate-600">
+                  <div className="tabular-nums flex shrink-0 items-center gap-3 text-xs text-slate-600">
                     <span>
                       {entry.serviceDate}
                       {entry.dateEstimated ? ' (est)' : ''}
@@ -456,7 +576,7 @@ export function MaintenanceDashboard({
                       {formatMiles(entry.mileage)}
                       {entry.mileageEstimated ? '*' : ''}
                     </span>
-                    <span className="w-16 text-right font-medium text-slate-900">
+                    <span className="w-16 text-right font-semibold text-slate-900">
                       {formatCurrencyCents(entry.costCents)}
                     </span>
                   </div>

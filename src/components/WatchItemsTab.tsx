@@ -115,13 +115,13 @@ export function WatchItemsTab({ watchItems, onCreate, onUpdate, onDelete }: Watc
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
               Watch Items &amp; Ongoing Issues ({activeCount} active)
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               Track slow leaks, intermittent dashboard lights, noises, and upcoming mechanic
               recommendations.
             </p>
@@ -129,13 +129,13 @@ export function WatchItemsTab({ watchItems, onCreate, onUpdate, onDelete }: Watc
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="self-start rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 sm:self-auto"
+            className="self-start rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-sky-600 sm:self-auto"
           >
             {showAddForm ? 'Close Form' : '+ Add Watch Item'}
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3.5 flex flex-wrap gap-1.5">
           {(
             [
               ['active', `Active (${activeCount})`],
@@ -147,10 +147,10 @@ export function WatchItemsTab({ watchItems, onCreate, onUpdate, onDelete }: Watc
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 filter === key
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-slate-900 text-white shadow-2xs'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
               {label}
@@ -161,7 +161,7 @@ export function WatchItemsTab({ watchItems, onCreate, onUpdate, onDelete }: Watc
         {showAddForm && (
           <form
             onSubmit={handleCreateSubmit}
-            className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/40 p-4"
+            className="mt-4 space-y-3 rounded-xl border border-sky-200 bg-sky-50/50 p-4"
           >
             <h3 className="text-sm font-semibold text-slate-900">New Watch Item</h3>
             {error && (
@@ -343,7 +343,7 @@ export function WatchItemsTab({ watchItems, onCreate, onUpdate, onDelete }: Watc
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {item.status !== 'resolved' ? (
                         <button
                           type="button"

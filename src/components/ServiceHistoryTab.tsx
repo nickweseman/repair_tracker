@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { MaintenanceRule, ServiceEntry } from '../model/index.ts';
 import { formatCurrencyCents, formatMiles } from '../lib/format.ts';
+import { IconPlus, IconSearch } from './Icons.tsx';
 
 interface ServiceHistoryTabProps {
   rules: readonly MaintenanceRule[];
@@ -64,16 +65,16 @@ export function ServiceHistoryTab({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+      <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
               Service &amp; Repair History ({filtered.length}
               {hasFilters ? ` of ${serviceEntries.length}` : ''})
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500">
               Recorded spend in view:{' '}
-              <span className="font-semibold text-slate-800">
+              <span className="tabular-nums font-semibold text-slate-800">
                 {formatCurrencyCents(totalCostCents)}
               </span>{' '}
               · Click any entry to edit or delete.
@@ -82,24 +83,26 @@ export function ServiceHistoryTab({
           <button
             type="button"
             onClick={onAddEntry}
-            className="self-start rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 sm:self-auto"
+            className="inline-flex items-center gap-1.5 self-start rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-sky-600 sm:self-auto"
           >
-            + Log Repair
+            <IconPlus className="h-3.5 w-3.5" />
+            <span>Log Repair</span>
           </button>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12">
-          <div className="sm:col-span-6">
+          <div className="relative sm:col-span-6">
             <label htmlFor="history-search" className="sr-only">
               Search history
             </label>
+            <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               id="history-search"
               type="search"
               placeholder="Search task, shop, part numbers, or notes..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50/50 py-2 pr-3 pl-9 text-sm text-slate-900 transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:outline-none"
             />
           </div>
 
@@ -111,7 +114,7 @@ export function ServiceHistoryTab({
               id="history-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:outline-none"
             >
               <option value="all">All Categories</option>
               <option value="unscheduled">General Repairs / Unscheduled</option>
@@ -131,7 +134,7 @@ export function ServiceHistoryTab({
               id="history-year"
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 transition focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:outline-none"
             >
               <option value="all">All Years</option>
               {years.map((y) => (
@@ -152,7 +155,7 @@ export function ServiceHistoryTab({
                 setCategoryFilter('all');
                 setYearFilter('all');
               }}
-              className="text-xs font-medium text-blue-600 hover:underline"
+              className="text-xs font-semibold text-sky-700 hover:underline"
             >
               Clear filters
             </button>
@@ -160,9 +163,9 @@ export function ServiceHistoryTab({
         )}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-10 text-center text-sm text-slate-500">
             No matching service entries found.
           </div>
         ) : (
@@ -174,23 +177,23 @@ export function ServiceHistoryTab({
                   <button
                     type="button"
                     onClick={() => onEditEntry(entry)}
-                    className="flex w-full flex-col gap-2 px-4 py-3.5 text-left transition hover:bg-slate-50 sm:px-5"
+                    className="flex w-full flex-col gap-2 px-4 py-3.5 text-left transition hover:bg-slate-50/90 sm:px-5"
                   >
                     <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-slate-900">{entry.task}</span>
                         {catLabel && (
-                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
+                          <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800 ring-1 ring-sky-200/70">
                             {catLabel}
                           </span>
                         )}
                         {entry.shop && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                             {entry.shop}
                           </span>
                         )}
                       </div>
-                      <div className="flex shrink-0 items-center gap-3 text-xs text-slate-600">
+                      <div className="tabular-nums flex shrink-0 items-center gap-3 text-xs text-slate-600">
                         <span>
                           {entry.serviceDate}
                           {entry.dateEstimated && (

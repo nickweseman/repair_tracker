@@ -37,6 +37,13 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   10 tools: 6 `cars:read` (`list_vehicles`, `get_maintenance_summary`, `list_service_history`,
   `list_watch_items`, `get_fuel_summary`, `list_maintenance_rules`) + 4 `cars:write`
   (`update_odometer`, `log_service_entry`, `upsert_watch_item`, `log_fuel_entry`).
+- **UI Visual Polish (2026-12-27):** Added SVG favicon (`public/favicon.svg`), stroke icon set
+  (`src/components/Icons.tsx`), dark slate-950 top header with custom car badge and vehicle
+  switcher, dark Vehicle Instrument Card with `tabular-nums` odometer readout and 4 clickable KPI
+  tiles, maintenance schedule interval progress bars, auto-scaled gradient SVG MPG trend chart,
+  and backdrop-blurred modal with Escape-key close. Verified locally in headless Chromium at
+  `http://localhost:8788` (both vehicles, all 4 tabs, modal, zero console errors; awaiting real
+  Edge & iPad Safari check).
 - Tests: `npm test` 25/25 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
   `db.test.ts`, `fuel.test.ts`, `mcp.test.ts`).
 

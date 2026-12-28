@@ -31,6 +31,18 @@ import { ServiceHistoryTab } from './components/ServiceHistoryTab.tsx';
 import { WatchItemsTab } from './components/WatchItemsTab.tsx';
 import { FuelMpgTab } from './components/FuelMpgTab.tsx';
 import { ServiceEntryModal } from './components/ServiceEntryModal.tsx';
+import {
+  IconAlertTriangle,
+  IconCar,
+  IconChevronDown,
+  IconDownload,
+  IconFuel,
+  IconGauge,
+  IconHistory,
+  IconPlus,
+  IconUpload,
+  IconX,
+} from './components/Icons.tsx';
 
 type TabKey = 'dashboard' | 'history' | 'watch' | 'fuel';
 
@@ -324,135 +336,164 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            {state && state.vehicles.length > 1 && state.vehicle ? (
-              <div className="flex items-center gap-2">
-                <label htmlFor="vehicle-switcher" className="sr-only">
-                  Select vehicle
-                </label>
-                <select
-                  id="vehicle-switcher"
-                  value={state.activeVehicleId ?? state.vehicle.id}
-                  disabled={switchingVehicle}
-                  onChange={(e) => void handleSelectVehicle(e.target.value)}
-                  className="max-w-full truncate rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-base font-bold tracking-tight text-slate-900 shadow-2xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:text-lg"
-                >
-                  {state.vehicles.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name}
-                    </option>
-                  ))}
-                </select>
+      <header className="sticky top-0 z-30 shadow-xs">
+        <div className="bg-slate-950 text-white">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30">
+                <IconCar className="h-5 w-5" />
               </div>
-            ) : (
-              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                {state?.vehicle?.name ?? 'Repair Tracker'}
-              </h1>
-            )}
-            <p className="mt-0.5 truncate text-xs text-slate-500">
-              {state?.vehicle
-                ? `${state.vehicle.engine} · Official Maintenance & Repair Log`
-                : 'Vehicle Maintenance & Repair Tracker'}
-            </p>
-          </div>
+              <div className="min-w-0">
+                {state && state.vehicles.length > 1 && state.vehicle ? (
+                  <div className="relative inline-flex max-w-full items-center">
+                    <label htmlFor="vehicle-switcher" className="sr-only">
+                      Select vehicle
+                    </label>
+                    <select
+                      id="vehicle-switcher"
+                      value={state.activeVehicleId ?? state.vehicle.id}
+                      disabled={switchingVehicle}
+                      onChange={(e) => void handleSelectVehicle(e.target.value)}
+                      className="max-w-full appearance-none truncate rounded-lg bg-slate-900 py-1 pr-8 pl-2.5 text-sm font-semibold tracking-tight text-white ring-1 ring-white/15 transition hover:bg-slate-800 hover:ring-white/25 focus:ring-2 focus:ring-sky-400 focus:outline-none disabled:opacity-60 sm:text-base"
+                    >
+                      {state.vehicles.map((v) => (
+                        <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                          {v.name}
+                        </option>
+                      ))}
+                    </select>
+                    <IconChevronDown className="pointer-events-none absolute right-2 h-4 w-4 text-slate-400" />
+                  </div>
+                ) : (
+                  <h1 className="truncate text-base font-semibold tracking-tight text-white sm:text-lg">
+                    {state?.vehicle?.name ?? 'Repair Tracker'}
+                  </h1>
+                )}
+                <p className="mt-0.5 truncate text-xs text-slate-400">
+                  {state?.vehicle
+                    ? `${state.vehicle.engine} · Official Maintenance Log`
+                    : 'Vehicle Maintenance & Repair Tracker'}
+                </p>
+              </div>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImportFile}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:text-sm"
-            >
-              Import JSON
-            </button>
-            {state?.vehicle && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleExport}
-                  className="hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:inline-block"
-                >
-                  Export
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openNewEntry()}
-                  className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 sm:text-sm"
-                >
-                  + Log Repair
-                </button>
-              </>
-            )}
+            <div className="flex shrink-0 items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Import JSON backup"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-2 text-xs font-medium text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white sm:px-3"
+              >
+                <IconUpload className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Import</span>
+              </button>
+              {state?.vehicle && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    title="Export JSON backup"
+                    className="hidden items-center gap-1.5 rounded-lg bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white sm:inline-flex"
+                  >
+                    <IconDownload className="h-3.5 w-3.5" />
+                    <span>Export</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openNewEntry()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-xs transition hover:bg-sky-400 active:scale-[0.99] sm:px-3.5 sm:text-sm"
+                  >
+                    <IconPlus className="h-4 w-4" />
+                    <span>Log Repair</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
         {state?.vehicle && (
-          <nav
-            aria-label="Primary sections"
-            className="mx-auto flex max-w-5xl gap-1 overflow-x-auto border-t border-slate-100 px-4 sm:px-6"
-          >
-            {(
-              [
-                ['dashboard', 'Dashboard', overdueCount > 0 ? `${overdueCount} due` : null, true],
-                ['history', 'Service History', String(state.serviceEntries.length), false],
+          <div className="border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
+            <nav
+              aria-label="Primary sections"
+              className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 sm:px-6"
+            >
+              {(
                 [
-                  'watch',
-                  'Watch Items',
-                  activeWatchCount > 0 ? String(activeWatchCount) : null,
-                  false,
-                ],
-                ['fuel', 'Fuel / MPG', String(state.fuelEntries.length), false],
-              ] as const
-            ).map(([key, label, badge, isAlert]) => {
-              const active = activeTab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveTab(key)}
-                  className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition sm:text-sm ${
-                    active
-                      ? 'border-blue-600 text-blue-700'
-                      : 'border-transparent text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <span>{label}</span>
-                  {badge && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                        isAlert
-                          ? 'bg-red-100 text-red-700'
-                          : active
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                  [
+                    'dashboard',
+                    'Dashboard',
+                    IconGauge,
+                    overdueCount > 0 ? `${overdueCount} due` : null,
+                    true,
+                  ],
+                  [
+                    'history',
+                    'Service History',
+                    IconHistory,
+                    String(state.serviceEntries.length),
+                    false,
+                  ],
+                  [
+                    'watch',
+                    'Watch Items',
+                    IconAlertTriangle,
+                    activeWatchCount > 0 ? String(activeWatchCount) : null,
+                    false,
+                  ],
+                  ['fuel', 'Fuel / MPG', IconFuel, String(state.fuelEntries.length), false],
+                ] as const
+              ).map(([key, label, Icon, badge, isAlert]) => {
+                const active = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    className={`flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                      active
+                        ? 'border-sky-600 text-slate-900'
+                        : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 ${active ? 'text-sky-600' : 'text-slate-400'}`} />
+                    <span>{label}</span>
+                    {badge && (
+                      <span
+                        className={`tabular-nums rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                          isAlert
+                            ? 'bg-red-100 text-red-700'
+                            : active
+                              ? 'bg-sky-100 text-sky-800'
+                              : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         )}
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
         {error && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-2xs">
             <span>{error}</span>
             <button
               type="button"
               onClick={() => void loadState()}
-              className="ml-3 rounded-lg bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-900 hover:bg-red-200"
+              className="ml-3 rounded-lg bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-900 transition hover:bg-red-200"
             >
               Retry
             </button>
@@ -460,44 +501,51 @@ export function App() {
         )}
 
         {notice && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+          <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 shadow-2xs">
             <span>{notice}</span>
             <button
               type="button"
               onClick={() => setNotice(null)}
-              className="ml-3 text-xs font-medium text-emerald-700 hover:underline"
+              aria-label="Dismiss notice"
+              className="ml-3 rounded-md p-1 text-emerald-700 transition hover:bg-emerald-100"
             >
-              Dismiss
+              <IconX className="h-4 w-4" />
             </button>
           </div>
         )}
 
         {loading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Loading vehicle maintenance data...
+          <div className="space-y-4">
+            <div className="h-40 animate-pulse rounded-2xl bg-slate-200/80" />
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="h-36 animate-pulse rounded-xl bg-slate-200/70" />
+              <div className="h-36 animate-pulse rounded-xl bg-slate-200/70" />
+            </div>
           </div>
         ) : !state?.vehicle ? (
-          <section className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-xs sm:p-8">
-            <h2 className="text-lg font-bold text-slate-900">
-              Welcome to Your 2001 Cavalier Repair Tracker
-            </h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs sm:p-10">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 ring-1 ring-sky-200">
+              <IconCar className="h-6 w-6" />
+            </div>
+            <h2 className="mt-4 text-lg font-bold text-slate-900">Welcome to Repair Tracker</h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">
               Your D1 database is connected and ready. Import your existing JSON backup file to
               populate all historical repairs, watch items, and fuel logs, or start fresh with the
-              14 official 2001 Chevrolet Cavalier 2.2L OHV intervals.
+              official maintenance schedule.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800"
               >
-                Import History JSON
+                <IconUpload className="h-4 w-4" />
+                <span>Import History JSON</span>
               </button>
               <button
                 type="button"
                 onClick={() => void handleStartFresh()}
-                className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 Start Fresh (Empty Log)
               </button>
@@ -513,6 +561,8 @@ export function App() {
             onChangeSchedule={handleChangeSchedule}
             onLogForRule={(rule) => openNewEntry(rule)}
             onEditEntry={(entry) => openEditEntry(entry)}
+            onOpenWatchTab={() => setActiveTab('watch')}
+            onOpenHistoryTab={() => setActiveTab('history')}
           />
         ) : activeTab === 'history' ? (
           <ServiceHistoryTab
@@ -538,7 +588,7 @@ export function App() {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-400">
+      <footer className="no-print border-t border-slate-200/80 bg-white/70 px-4 py-3 text-center text-xs text-slate-400">
         Build {__BUILD_SHA__}
       </footer>
 

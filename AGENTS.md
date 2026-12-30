@@ -10,7 +10,7 @@ Read `SPEC.md` before starting work. Follow `AGENTS-global.md` (located in `dev-
 outside this repo). One phase at a time; stop at each phase's "Done when" for owner sign-off.
 `CLAUDE.md` is always the single line `@AGENTS.md`.
 
-## Status (as of 2026-12-27)
+## Status (as of 2026-12-30)
 
 - **Phase 0 (closed, `a5d00e6`):** Project scaffold on `master` (public repo `repair_tracker`),
   `SPEC.md`, D1 schema (`migrations/0001_initial.sql`), official 2001 Cavalier 2.2L OHV interval
@@ -44,8 +44,15 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   and backdrop-blurred modal with Escape-key close. Verified locally in headless Chromium at
   `http://localhost:8788` (both vehicles, all 4 tabs, modal, zero console errors; awaiting real
   Edge & iPad Safari check).
-- Tests: `npm test` 25/25 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
-  `db.test.ts`, `fuel.test.ts`, `mcp.test.ts`).
+- **Automated D1 Migrations on Deploy (2026-12-30):** Wired migration-first build wrapper
+  (`scripts/pages-build.mjs`) into `npm run build`. On Cloudflare Pages `master` builds
+  (`CF_PAGES=1`, `CF_PAGES_BRANCH=master`), pending remote D1 migrations apply via
+  `npx --yes wrangler@4 d1 migrations apply DB --remote --force` strictly before `typecheck` and
+  `vite build`; missing credentials or migration errors abort the build before code deploys. No
+  manual remote migration step remains. Production secrets `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` added to Pages project `repair-tracker`.
+- Tests: `npm test` 33/33 passing (`schedule.test.ts`, `access.test.ts`, `format.test.ts`,
+  `db.test.ts`, `fuel.test.ts`, `mcp.test.ts`, `pages-build.test.ts`).
 
 ## Where work picks up next
 
@@ -57,13 +64,21 @@ untested in Gemini until owner connects and confirms), and signs off on Phase 4.
 
 Created 2026-12-27 via Cloudflare MCP (free plan):
 
+- **Deploy path:** Push to `master` = full production deploy, including remote D1 migrations (no
+  manual migration step). Cloudflare Pages runs `npm run build` (`scripts/pages-build.mjs`), which
+  applies pending remote D1 migrations first when `CF_PAGES=1` and `CF_PAGES_BRANCH=master`, then
+  runs `typecheck` and `vite build`; any migration failure aborts the build before code deploys.
+- **Rollback:** Revert the commit on `master` and push (preferred), or roll back to a previous
+  deployment in Cloudflare Pages (**Deployments → Rollback**). D1 migrations are forward-only; keep
+  migrations additive/backward-compatible and use D1 Time Travel for emergency data recovery.
 - D1 database `repair-tracker`; its UUID is in `wrangler.jsonc`. `0001_initial.sql` and
-  `0002_mcp_oauth.sql` are applied remotely and recorded in `d1_migrations`, so `npm run db:remote`
-  continues cleanly from there.
+  `0002_mcp_oauth.sql` are applied remotely and recorded in `d1_migrations`, so automated deploys on
+  `master` apply any new migrations cleanly from there.
 - Pages project `repair-tracker`, Git integration: production branch `master`, build command
   `npm run build`, output `dist`, preview deployments off, fail closed (`fail_open: false`).
   Production binding: `DB`. Production variables/secrets: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`,
-  `PUBLIC_URL`, `MCP_TOKEN_HASH`, and `OAUTH_SIGNING_KEY`. Preview has no bindings or variables.
+  `PUBLIC_URL`, `MCP_TOKEN_HASH`, `OAUTH_SIGNING_KEY`, `CLOUDFLARE_API_TOKEN`, and
+  `CLOUDFLARE_ACCOUNT_ID`. Preview has no bindings or variables.
 - Access apps (3-app dual-auth MCP layout):
   1. `"Repair Tracker"` (whole host, path blank): owner-only policy, One-Time PIN only, 1-month
      session (`730h`), covering `/`, `/api/*`, and `/oauth/authorize` (plus `pages.dev` and `*.`
@@ -82,8 +97,11 @@ Created 2026-12-27 via Cloudflare MCP (free plan):
 
 - `SPEC.md`: product spec, official 2001 Cavalier 2.2L OHV intervals, schema, and phased exit
   criteria.
-- `migrations/`: D1 SQL migrations (`0001_initial.sql`), applied by hand (`npm run db:local` /
-  `npm run db:remote`), never edited once applied remotely.
+- `migrations/`: D1 SQL migrations (`0001_initial.sql`, `0002_mcp_oauth.sql`), applied
+  automatically during Cloudflare Pages `master` builds before app compilation (and locally via
+  `npm run db:local`), never edited once applied remotely.
+- `scripts/`: `pages-build.mjs` (migration-first Cloudflare Pages / local build wrapper) and
+  `mint-token.mjs` (clipboard-delivered bearer token minter).
 - `src/model/`: pure TypeScript domain types, Zod schemas (`schemas.ts`), and official maintenance
   schedule + status calculation engine (`schedule.ts`), with no React or DOM dependencies.
 - `src/App.tsx`, `src/main.tsx`, `src/index.css`: React frontend shell (Phase 0 health + build
@@ -107,8 +125,11 @@ Created 2026-12-27 via Cloudflare MCP (free plan):
   `X-Requested-With: XMLHttpRequest`.
 - Deployed app always renders a non-printing footer `Build <7-char sha>` from
   `CF_PAGES_COMMIT_SHA` (fallback `git rev-parse --short HEAD`).
-- `wrangler.jsonc` is for D1 commands and local `pages dev` only — omit `pages_build_output_dir` so
-  Cloudflare Pages dashboard bindings remain authoritative.
+- `wrangler.jsonc` is for D1 migration commands and local `pages dev` only — omit
+  `pages_build_output_dir` so Cloudflare Pages dashboard bindings remain authoritative.
+- `npm run build` (`scripts/pages-build.mjs`) must apply pending remote D1 migrations before
+  typecheck/build when `CF_PAGES=1` and `CF_PAGES_BRANCH=master`, and fail closed on missing
+  credentials or migration failure so code never deploys ahead of schema.
 
 ## Working rules
 
@@ -133,3 +154,5 @@ Created 2026-12-27 via Cloudflare MCP (free plan):
 ## History
 
 - `2026-12-27`: Initialized repository and started Phase 0.
+- `2026-12-30`: Wired automatic migration-first remote D1 migrations into the Cloudflare Pages
+  `master` build (`scripts/pages-build.mjs`) and removed manual remote migration workflow.

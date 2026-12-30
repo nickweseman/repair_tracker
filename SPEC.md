@@ -31,7 +31,8 @@ comes first) and highlights what is **Overdue**, **Due Soon**, **Up to Date**, o
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4.
 - **Backend:** Cloudflare Pages Functions (`functions/api/*`) + shared server modules (`server/*`).
-- **Database:** Cloudflare D1 (SQLite) with hand-applied SQL migrations (`migrations/`).
+- **Database:** Cloudflare D1 (SQLite) with SQL migrations (`migrations/`) applied automatically
+  before the app build on `master` Cloudflare Pages builds (and locally via `npm run db:local`).
 - **Auth:** Cloudflare Access (One-Time PIN, owner-only policy) verified server-side via JWKS JWT
   validation in `functions/api/_middleware.ts`. Local development uses `ACCESS_DEV_BYPASS` on
   `localhost`/`127.0.0.1` only (never enabled in production).
@@ -142,3 +143,7 @@ of the interval (or 500 miles / 30 days, whichever is larger).
 - `2026-12-27`: Add a dual-auth (static bearer token + OAuth 2.1) Streamable HTTP MCP endpoint at
   `/mcp` following global project conventions (`cars:read` and `cars:write` scopes, D1-backed OAuth
   state, and 3-app Cloudflare Access layout).
+- `2026-12-30`: Run remote D1 migrations automatically inside the Cloudflare Pages `master` build
+  (`scripts/pages-build.mjs`) strictly before typecheck/Vite build, failing the deploy on missing
+  credentials or migration failure so code never deploys ahead of schema (no manual remote
+  migration step; native Pages deploy on push stays).

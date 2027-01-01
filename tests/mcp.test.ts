@@ -129,7 +129,7 @@ describe('MCP dual auth + OAuth 2.1', () => {
     );
     expect(delRes.status).toBe(204);
 
-    // Static bearer works for initialize, tools/list (all 10 tools), and tools/call
+    // Static bearer works for initialize, tools/list (all 11 tools), and tools/call
     const initRes = await handleMcpRequest(
       new Request(`${PUBLIC_URL}/mcp`, {
         method: 'POST',
@@ -164,7 +164,7 @@ describe('MCP dual auth + OAuth 2.1', () => {
       createFakeDb,
     );
     const listJson = (await listRes.json()) as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools.length).toBe(10);
+    expect(listJson.result.tools.length).toBe(11);
 
     const callRes = await handleMcpRequest(
       new Request(`${PUBLIC_URL}/mcp`, {
@@ -341,7 +341,7 @@ describe('MCP dual auth + OAuth 2.1', () => {
     const listReadOnlyJson = (await listReadOnly.json()) as {
       result: { tools: Array<{ name: string }> };
     };
-    expect(listReadOnlyJson.result.tools.length).toBe(6);
+    expect(listReadOnlyJson.result.tools.length).toBe(7);
 
     const writeDenied = await handleMcpRequest(
       new Request(`${PUBLIC_URL}/mcp`, {

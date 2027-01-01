@@ -12,6 +12,7 @@ import {
 } from '../src/model/index.ts';
 import { getVehicleBundleData, listVehicles } from './db.ts';
 import { SCOPE_READ, SCOPE_WRITE, type McpScope } from './mcp-auth.ts';
+import { searchVehicles } from './search.ts';
 
 export interface McpToolDef {
   name: string;
@@ -139,6 +140,32 @@ export const TOOL_DEFS: McpToolDef[] = [
           description: 'Vehicle ID or partial name match. Defaults to primary vehicle if omitted.',
         },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'search_vehicles',
+    scope: SCOPE_READ,
+    description:
+      'Search by words across every vehicle at once: service and repair history, watch items, maintenance rules and all fuel fill-ups.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description:
+            'Words from a task, shop, note, vehicle, rule or fill-up. Any word may match; best matches first.',
+        },
+        after: { type: 'string', description: 'Only records on or after this date (YYYY-MM-DD).' },
+        before: { type: 'string', description: 'Only records before this date (YYYY-MM-DD).' },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Max results (default 20).',
+        },
+      },
+      required: ['query'],
       additionalProperties: false,
     },
   },
@@ -540,6 +567,23 @@ export async function callTool(
       count: data.rules.length,
       rules: data.rules,
     };
+  }
+
+  if (name === 'search_vehicles') {
+    const query = typeof args.query === 'string' ? args.query.trim().slice(0, 300) : '';
+    if (!query) throw new Error('Provide at least one word in query');
+    const bundles = await Promise.all(
+      (await listVehicles(db)).map((v) => getVehicleBundleData(db, v)),
+    );
+    return searchVehicles(bundles, {
+      query,
+      after: isoDate(args.after, '') || undefined,
+      before: isoDate(args.before, '') || undefined,
+      limit:
+        typeof args.limit === 'number' && args.limit >= 1
+          ? Math.min(100, Math.floor(args.limit))
+          : 20,
+    });
   }
 
   if (name === 'update_odometer') {

@@ -34,9 +34,12 @@ outside this repo). One phase at a time; stop at each phase's "Done when" for ow
   `npm run mint-token`) and OAuth 2.1 (RFC 9728/8414 metadata, rate-limited/capped RFC 7591 DCR,
   PKCE S256 required, CSRF-protected `/oauth/authorize` consent screen behind Cloudflare Access PIN,
   rotating SHA-256-hashed refresh tokens with family-wide reuse revocation in D1 `mcp_oauth_kv`).
-  10 tools: 6 `cars:read` (`list_vehicles`, `get_maintenance_summary`, `list_service_history`,
+  11 tools: 7 `cars:read` (`search_vehicles`, added 2027-01-01; `list_vehicles`, `get_maintenance_summary`, `list_service_history`,
   `list_watch_items`, `get_fuel_summary`, `list_maintenance_rules`) + 4 `cars:write`
   (`update_odometer`, `log_service_entry`, `upsert_watch_item`, `log_fuel_entry`).
+- **`search_vehicles` (2027-01-01, requested by the owner):** one text query over every vehicle's service history, watch
+  items, rules and all fuel fill-ups (`server/search.ts`). Returns `{query, count, results: [{id, type, title, date, status,
+amount, text}]}`. The index site's `search_all` reads it as it is, so keep those field names.
 - **UI Visual Polish (2026-12-27):** Added SVG favicon (`public/favicon.svg`), stroke icon set
   (`src/components/Icons.tsx`), dark slate-950 top header with custom car badge and vehicle
   switcher, dark Vehicle Instrument Card with `tabular-nums` odometer readout and 4 clickable KPI
